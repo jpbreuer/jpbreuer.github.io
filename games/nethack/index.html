@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#171512">
+		<meta name="description" content="Play NetHack 5.0 in your browser, with keyboard and touch controls.">
+		<title>Play NetHack</title>
+		<link rel="icon" type="image/webp" href="./play/favicon.webp">
+		<link rel="stylesheet" href="./nethack.css">
+	</head>
+	<body>
+		<main class="page">
+			<nav aria-label="Games">
+				<a class="back" href="../"><span aria-hidden="true">←</span> Games</a>
+			</nav>
+			<header class="game-header">
+				<div>
+					<h1>NetHack</h1>
+					<p>Delve into the Mazes of Menace in search of the Amulet of Yendor.</p>
+				</div>
+				<a class="wiki" href="https://nethackwiki.com/" target="_blank" rel="noopener" aria-label="NetHack Wiki (opens in a new tab)">NetHack Wiki <span aria-hidden="true">↗</span></a>
+			</header>
+			<section class="player" aria-label="NetHack game">
+				<div class="controls">
+					<p id="controls">Click into the game to use your keyboard. Press <kbd>?</kbd> for help or <kbd>S</kbd> to save to this browser. Touch controls are built in.</p>
+					<a href="./play/">Open full-page player</a>
+				</div>
+				<iframe src="./play/" title="Play NetHack" aria-describedby="controls"></iframe>
+			</section>
+			<footer>
+				<p>NetHack 5.0 by the NetHack DevTeam. Browser port by Guillaume Brunerie and contributors.</p>
+				<a href="./licenses/">Source and licenses</a>
+			</footer>
+		</main>
+	</body>
+</html>

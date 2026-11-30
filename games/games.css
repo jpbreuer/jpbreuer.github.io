@@ -1,0 +1,157 @@
+:root {
+	color-scheme: dark;
+	--background: #171512;
+	--panel: #211e19;
+	--text: #f3ebdc;
+	--muted: #c7b8a4;
+	--accent: #e9a34b;
+	--border: #5b4c39;
+	font: 100%/1.6 system-ui, sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	background: radial-gradient(ellipse at 50% 0%, #272016, transparent 36rem), var(--background);
+	color: var(--text);
+}
+
+.shell {
+	width: min(100% - 2.5rem, 59rem);
+	margin-inline: auto;
+	padding-block: 1.5rem 4rem;
+}
+
+a {
+	color: var(--accent);
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	color: var(--text);
+}
+
+a:focus-visible {
+	outline: 2px solid var(--text);
+	outline-offset: 4px;
+}
+
+.back {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	gap: 0.45rem;
+	color: var(--muted);
+}
+
+header {
+	margin-block: 2rem 2.25rem;
+}
+
+h1,
+h2 {
+	margin: 0;
+	font-family: Georgia, serif;
+	font-weight: 500;
+	line-height: 1.05;
+}
+
+h1 {
+	font-size: clamp(3.25rem, 9vw, 6rem);
+	letter-spacing: -0.055em;
+}
+
+h2 {
+	font-size: 2.15rem;
+	letter-spacing: -0.035em;
+}
+
+p {
+	margin: 0.8rem 0 0;
+	color: var(--muted);
+}
+
+.games {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.25rem;
+}
+
+.game {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--border);
+	border-radius: 0.65rem;
+	background: var(--panel);
+	overflow: hidden;
+}
+
+.game-art {
+	height: clamp(4rem, 12vw, 7rem);
+	border-bottom: 1px solid var(--border);
+}
+
+.zork-art {
+	background:
+		repeating-linear-gradient(115deg, transparent 0 1.45rem, #e9a34b22 1.45rem 1.5rem),
+		linear-gradient(110deg, #2b2119, #55381d);
+}
+
+.nethack-art {
+	background:
+		repeating-linear-gradient(90deg, #d7ba7140 0 1px, transparent 1px 1.3rem),
+		repeating-linear-gradient(0deg, #d7ba7130 0 1px, transparent 1px 1.3rem),
+		linear-gradient(110deg, #272719, #474522);
+}
+
+.game-details {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	padding: clamp(1rem, 3vw, 1.65rem);
+}
+
+.game-details p {
+	margin-bottom: 1.35rem;
+}
+
+.game-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+	margin-top: auto;
+}
+
+.play,
+.wiki {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	min-height: 44px;
+}
+
+.play {
+	padding-inline: 1rem;
+	border-radius: 0.35rem;
+	background: var(--accent);
+	color: var(--background);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.play:hover {
+	background: var(--text);
+	color: var(--background);
+}
+
+@media (max-width: 42rem) {
+	.games {
+		grid-template-columns: 1fr;
+	}
+}

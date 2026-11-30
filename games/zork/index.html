@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Play Infocom’s Zork I in your browser with a spoiler-free command guide and a notebook.">
+	<title>Zork I | Games</title>
+	<link rel="icon" href="../../fontawesome-free-5.15.2-web/svgs/solid/terminal.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="./vendor/parchment.css">
+	<link rel="stylesheet" href="./zork.css">
+	<script defer src="./vendor/jquery.min.js"></script>
+	<script defer src="./zork.js"></script>
+</head>
+<body>
+	<header class="zork-header zork-wrap">
+		<nav aria-label="Games navigation">
+			<a href="../"><span aria-hidden="true">←</span> Games</a>
+		</nav>
+		<h1>Zork I</h1>
+		<p>The Great Underground Empire</p>
+		<div class="zork-shortcuts" aria-label="On this page">
+			<a href="#guide">Command guide</a>
+			<a href="#notebook">Notebook</a>
+		</div>
+	</header>
+	<main class="zork-layout zork-wrap">
+		<section class="zork-console" aria-labelledby="terminal-title">
+			<div class="zork-console-bar">
+				<h2 id="terminal-title"><span aria-hidden="true">&gt;_</span> Game terminal</h2>
+				<div class="zork-command-controls">
+					<span id="terminal-instructions">Press <kbd>Enter</kbd> to submit</span>
+					<button id="focus-command" type="button" disabled>Type a command</button>
+				</div>
+			</div>
+			<div id="gameport">
+				<div id="windowport"></div>
+				<div id="loadingpane" role="status">Loading the game…</div>
+				<div id="errorpane" role="alert" style="display: none"><div id="errorcontent"></div></div>
+				<noscript><p>Enable JavaScript to play Zork I.</p></noscript>
+			</div>
+		</section>
+		<aside class="zork-sidebar" aria-label="Playing aids">
+			<section class="zork-panel" aria-labelledby="guide">
+				<h2 id="guide">Command guide</h2>
+				<dl class="zork-commands">
+					<div><dt><code>LOOK</code></dt><dd>Read the room description again.</dd></div>
+					<div><dt><code>N</code> <code>S</code> <code>E</code> <code>W</code></dt><dd>Move by compass direction. Try <code>UP</code> or <code>DOWN</code> for stairs.</dd></div>
+					<div><dt><code>EXAMINE MAILBOX</code></dt><dd>Look closely at an object. Other actions include <code>OPEN</code>, <code>TAKE</code>, and <code>READ</code>.</dd></div>
+					<div><dt><code>INVENTORY</code></dt><dd>List what you’re carrying.</dd></div>
+					<div><dt><code>SAVE</code> / <code>RESTORE</code></dt><dd>Save progress or reopen a saved game.</dd></div>
+				</dl>
+			</section>
+			<section class="zork-panel zork-notebook" aria-labelledby="notebook">
+				<h2 id="notebook"><label for="zork-notes">Notebook</label></h2>
+				<textarea id="zork-notes" rows="6" aria-describedby="notes-status" placeholder="Keep track of rooms, exits, and ideas…"></textarea>
+				<p id="notes-status" role="status">Notes are saved in this browser.</p>
+				<noscript><p>Enable JavaScript to save notes.</p></noscript>
+				<a class="zork-back-to-game" href="#terminal-title">Back to the game</a>
+			</section>
+		</aside>
+	</main>
+	<footer class="zork-footer zork-wrap">
+		<p>Originally published by Infocom. Played here with Parchment.</p>
+		<a href="./licenses.txt">Source and licenses</a>
+	</footer>
+</body>
+</html>

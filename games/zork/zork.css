@@ -1,0 +1,307 @@
+:root {
+	color-scheme: dark;
+	--zork-bg: #171512;
+	--zork-panel: #211e19;
+	--zork-line: #4c4133;
+	--zork-text: #f3ebdc;
+	--zork-muted: #b9a995;
+	--zork-gold: #e9a34b;
+	--zork-mono: ui-monospace, Menlo, Consolas, monospace;
+	--glkote-buffer-bg: var(--zork-panel);
+	--glkote-buffer-fg: var(--zork-text);
+	--glkote-buffer-size: 16px;
+	--glkote-buffer-line-height: 1.6;
+	--glkote-buffer-reverse-bg: var(--zork-line);
+	--glkote-buffer-reverse-fg: var(--zork-text);
+	--glkote-grid-bg: var(--zork-panel);
+	--glkote-grid-fg: var(--zork-text);
+	--glkote-grid-reverse-bg: #352a1b;
+	--glkote-grid-reverse-fg: #ffd397;
+	--glkote-grid-mono-family: var(--zork-mono);
+	--glkote-mono-family: var(--zork-mono);
+	--glkote-prop-family: var(--zork-mono);
+	--glkote-input-fg: var(--zork-gold);
+	--asyncglk-ui-bg: var(--zork-panel);
+	--asyncglk-ui-fg: var(--zork-text);
+	--asyncglk-ui-border: var(--zork-line);
+	--asyncglk-ui-selected: #44351f;
+	--asyncglk-ui-textbox: var(--zork-bg);
+}
+
+html,
+body {
+	height: auto;
+	overflow: visible;
+}
+
+body {
+	min-height: 100vh;
+	background: var(--zork-bg);
+	color: var(--zork-text);
+	font: 1rem/1.55 system-ui, sans-serif;
+}
+
+a {
+	color: var(--zork-gold);
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	color: var(--zork-text);
+}
+
+:where(a, textarea):focus-visible {
+	outline: 2px solid var(--zork-gold);
+	outline-offset: 3px;
+}
+
+.zork-wrap {
+	width: min(74rem, calc(100% - 2 * clamp(1rem, 4vw, 3rem)));
+	margin-inline: auto;
+}
+
+.zork-header {
+	padding-block: 2rem 1.55rem;
+}
+
+.zork-header nav a,
+.zork-shortcuts,
+.zork-footer {
+	font-size: 0.875rem;
+}
+
+.zork-header h1 {
+	margin: 0.55rem 0 0;
+	font: 500 clamp(3.4rem, 8vw, 5.5rem)/0.96 Georgia, serif;
+	letter-spacing: -0.07em;
+}
+
+.zork-header p {
+	margin: 0.65rem 0 0;
+	font: 1.2rem/1.3 Georgia, serif;
+	color: var(--zork-muted);
+}
+
+.zork-shortcuts,
+.zork-back-to-game {
+	display: none;
+}
+
+.zork-layout,
+.zork-sidebar {
+	display: grid;
+	gap: 1rem;
+}
+
+.zork-layout {
+	grid-template-columns: minmax(0, 1fr) minmax(16rem, 21.5rem);
+	align-items: start;
+}
+
+.zork-console,
+.zork-panel {
+	min-width: 0;
+	border: 1px solid var(--zork-line);
+	border-radius: 0.5rem;
+	background: var(--zork-panel);
+}
+
+.zork-console-bar {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0.25rem 1rem;
+	padding: 0.7rem clamp(0.75rem, 2.5vw, 1.4rem);
+	border-bottom: 1px solid var(--zork-line);
+	color: var(--zork-muted);
+	font-size: 0.8rem;
+}
+
+.zork-console-bar h2 {
+	margin: 0;
+	color: var(--zork-text);
+	font: 600 0.85rem/1.4 var(--zork-mono);
+}
+
+.zork-console-bar h2 span {
+	margin-right: 0.3rem;
+	color: var(--zork-gold);
+}
+
+.zork-command-controls {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+#focus-command {
+	min-height: 2.2rem;
+	padding: 0.4rem 0.65rem;
+	border: 1px solid var(--zork-gold);
+	border-radius: 0.3rem;
+	background: #352a1b;
+	color: var(--zork-text);
+	font: inherit;
+	cursor: pointer;
+}
+
+#focus-command:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+#focus-command:focus-visible {
+	outline: 2px solid var(--zork-gold);
+	outline-offset: 2px;
+}
+
+#gameport {
+	inset: auto;
+	position: relative;
+	max-width: none;
+	height: clamp(23rem, 60svh, 42rem);
+	border-radius: 0 0 0.5rem 0.5rem;
+}
+
+#gameport:focus-within {
+	box-shadow: inset 0 0 0 1px var(--zork-gold);
+}
+
+#gameport noscript {
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	padding: 1rem;
+	background: var(--zork-panel);
+}
+
+#gameport .BufferWindow {
+	padding-inline: clamp(0.75rem, 2.5vw, 1.4rem);
+}
+
+#gameport .GridWindow {
+	padding-inline: 0.6rem;
+}
+
+#gameport .BufferLine:has(> .LineInput) {
+	display: flex;
+	align-items: baseline;
+	gap: 0.45em;
+}
+
+#gameport .BufferLine > .LineInput {
+	position: static;
+	width: auto;
+	flex: 1;
+	min-width: 0;
+	border-bottom: 1px solid var(--zork-line);
+}
+
+#gameport .BufferLine > .LineInput:focus {
+	border-color: var(--zork-gold);
+}
+
+.zork-panel {
+	padding: 0.95rem 1rem;
+}
+
+.zork-panel h2 {
+	margin: 0 0 0.65rem;
+	font: 500 1.35rem/1.25 Georgia, serif;
+}
+
+.zork-commands {
+	display: grid;
+	gap: 0.55rem;
+	margin: 0;
+	font-size: 0.875rem;
+}
+
+.zork-commands dt {
+	color: var(--zork-gold);
+	font-weight: 600;
+}
+
+.zork-commands dd {
+	margin: 0;
+	color: var(--zork-muted);
+}
+
+.zork-commands code,
+.zork-console-bar kbd {
+	font-family: var(--zork-mono);
+}
+
+.zork-notebook textarea {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 7rem;
+	padding: 0.65rem;
+	border: 1px solid var(--zork-line);
+	border-radius: 0.3rem;
+	background: var(--zork-bg);
+	color: var(--zork-text);
+	font: 1rem/1.5 var(--zork-mono);
+	resize: vertical;
+}
+
+.zork-notebook textarea::placeholder {
+	color: var(--zork-muted);
+}
+
+.zork-notebook p {
+	margin: 0.55rem 0 0;
+	font-size: 0.8rem;
+	color: var(--zork-muted);
+}
+
+.zork-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1rem;
+	justify-content: space-between;
+	margin-block: 1.25rem 2rem;
+	color: var(--zork-muted);
+}
+
+.zork-footer p {
+	margin: 0;
+}
+
+@media (max-width: 48rem) {
+	.zork-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.zork-shortcuts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
+		margin-top: 0.8rem;
+	}
+
+	.zork-back-to-game {
+		display: inline-block;
+		margin-top: 0.65rem;
+		font-size: 0.875rem;
+	}
+
+	#focus-command {
+		min-height: 2.75rem;
+	}
+
+	#terminal-instructions {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	#gameport {
+		height: clamp(19rem, 56svh, 31rem);
+	}
+}

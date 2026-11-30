@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#171512">
+		<title>NetHack source and licenses</title>
+		<link rel="stylesheet" href="../nethack.css">
+	</head>
+	<body>
+		<main class="page licenses">
+			<nav aria-label="Games">
+				<a class="back" href="../"><span aria-hidden="true">←</span> NetHack</a>
+			</nav>
+			<h1>NetHack source and licenses</h1>
+			<h2>NetHack game</h2>
+			<p>The WebAssembly game is distributed under the NetHack General Public License. The archive below contains the complete NetHack source at the revision used for the shipped game binary.</p>
+			<ul>
+				<li><a href="https://github.com/NetHack/NetHack/archive/400c458feef0c095451c8e7e7222eb4385bafced.tar.gz">Download NetHack source (400c458)</a></li>
+				<li><a href="./nethack.txt">NetHack General Public License</a></li>
+				<li><a href="https://www.lua.org/ftp/lua-5.4.8.tar.gz">Download Lua 5.4.8 source</a> · <a href="./lua.txt">Lua license</a></li>
+			</ul>
+			<h2>NetHackWeb player</h2>
+			<p>The browser interface is distributed under the MIT License. This site's build uses the upstream npm lockfile, disables PWA registration, and splits the player code into smaller files. The player reassembles and decompresses the original game binary before passing it to the WebAssembly runtime.</p>
+			<ul>
+				<li><a href="https://github.com/guillaumebrunerie/nethackweb/archive/ce394bbc4686d07db14fdacc6f14ab559e85acb4.tar.gz">Download NetHackWeb source (ce394bb)</a></li>
+				<li><a href="./browser-build.patch">Browser build changes</a> · <a href="../play/assets/wasm-loader.js">WebAssembly loader source</a></li>
+				<li><a href="./nethackweb.txt">NetHackWeb MIT License</a></li>
+				<li><a href="./third-party.txt">Third-party notices</a></li>
+			</ul>
+		</main>
+	</body>
+</html>

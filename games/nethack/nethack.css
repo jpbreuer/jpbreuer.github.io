@@ -1,0 +1,160 @@
+:root {
+	color-scheme: dark;
+	--background: #171512;
+	--surface: #211e19;
+	--text: #f3ebdc;
+	--muted: #b9a995;
+	--accent: #e9a34b;
+	--border: #504235;
+	font: 100%/1.55 system-ui, sans-serif;
+	color: var(--text);
+	background: var(--background);
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+}
+
+a {
+	color: var(--accent);
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	color: var(--text);
+}
+
+a:focus-visible,
+iframe:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
+
+.page {
+	width: min(100% - 2rem, 65rem);
+	margin: 0 auto;
+	padding: clamp(1.25rem, 4vw, 3.5rem) 0 2rem;
+}
+
+.back {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	color: var(--muted);
+	text-decoration: none;
+}
+
+.game-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: end;
+	flex-wrap: wrap;
+	gap: 1rem;
+	padding: clamp(1.25rem, 4vw, 2.5rem) 0;
+}
+
+h1 {
+	margin: 0 0 0.55rem;
+	font: 400 clamp(3rem, 9vw, 5.5rem)/0.95 Georgia, serif;
+	letter-spacing: -0.05em;
+}
+
+p {
+	margin: 0;
+}
+
+.game-header p,
+.controls p,
+footer p {
+	color: var(--muted);
+}
+
+.wiki {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-height: 2.75rem;
+	padding: 0.4rem 0.85rem;
+	border: 1px solid var(--accent);
+	border-radius: 0.25rem;
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.wiki:hover {
+	color: var(--background);
+	background: var(--accent);
+}
+
+.player {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 0.35rem;
+}
+
+.controls,
+footer {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.35rem 1rem;
+	font-size: 0.9rem;
+}
+
+.controls {
+	padding: 0.65rem 1rem;
+	border-bottom: 1px solid var(--border);
+}
+
+.controls a,
+footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-height: 2rem;
+}
+
+kbd {
+	color: var(--text);
+	padding: 0.05rem 0.28rem;
+	border: 1px solid var(--border);
+	border-radius: 0.2rem;
+}
+
+iframe {
+	display: block;
+	width: 100%;
+	height: clamp(31rem, 75vh, 43rem);
+	height: clamp(31rem, 75svh, 43rem);
+	border: 0;
+	border-radius: 0 0 0.35rem 0.35rem;
+	background: #1a1714;
+}
+
+footer {
+	margin-top: 0.75rem;
+}
+
+.licenses {
+	max-width: 45rem;
+}
+
+.licenses h1 {
+	margin: 2rem 0 1rem;
+	font-size: clamp(2.15rem, 6vw, 3.8rem);
+}
+
+.licenses h2 {
+	margin: 2rem 0 0.7rem;
+	font-size: 1.2rem;
+}
+
+.licenses li + li {
+	margin-top: 0.55rem;
+}
