@@ -4,10 +4,15 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="theme-color" content="#171512">
-		<meta name="description" content="Play NetHack 5.0 in your browser, with keyboard and touch controls.">
+		<meta name="description" content="Play NetHack 5.0 in a keyboard-first browser terminal with a visible command reference.">
 		<title>Play NetHack</title>
 		<link rel="icon" type="image/webp" href="./play/favicon.webp">
+		<link rel="stylesheet" href="./play/assets/index-o_ILFqPX.css">
 		<link rel="stylesheet" href="./nethack.css">
+		<link rel="license" href="./licenses/nethack.txt">
+		<link rel="modulepreload" href="./play/assets/chunk-react-dom-Bai5tA7H.js">
+		<link rel="modulepreload" href="./play/assets/chunk-emscripten-DRCl1Ylk.js">
+		<script type="module" src="./play/assets/index-DsvoyYqk.js"></script>
 	</head>
 	<body>
 		<main class="page">
@@ -15,19 +20,60 @@
 				<a class="back" href="../"><span aria-hidden="true">←</span> Games</a>
 			</nav>
 			<header class="game-header">
-				<div>
-					<h1>NetHack</h1>
-					<p>Delve into the Mazes of Menace in search of the Amulet of Yendor.</p>
-				</div>
+				<h1>NetHack</h1>
 				<a class="wiki" href="https://nethackwiki.com/" target="_blank" rel="noopener" aria-label="NetHack Wiki (opens in a new tab)">NetHack Wiki <span aria-hidden="true">↗</span></a>
 			</header>
-			<section class="player" aria-label="NetHack game">
-				<div class="controls">
-					<p id="controls">Click into the game to use your keyboard. Press <kbd>?</kbd> for help or <kbd>S</kbd> to save to this browser. Touch controls are built in.</p>
-					<a href="./play/">Open full-page player</a>
-				</div>
-				<iframe src="./play/" title="Play NetHack" aria-describedby="controls"></iframe>
-			</section>
+			<div class="play-layout">
+				<section class="player" aria-label="NetHack game">
+					<div class="player-bar">
+						<p id="nethack-keyboard">
+							<span class="keyboard-desktop">Click the terminal or tab to it to use your keyboard.</span>
+							<span class="keyboard-touch">Connect a keyboard, then tap the terminal to play.</span>
+						</p>
+						<a class="guide-jump" href="#cheat-sheet">Cheat sheet ↓</a>
+					</div>
+					<div id="root"><p role="status">Loading NetHack…</p></div>
+					<noscript><p>Enable JavaScript to play NetHack.</p></noscript>
+				</section>
+				<aside class="cheat-sheet" aria-labelledby="cheat-sheet">
+					<h2 id="cheat-sheet">Cheat sheet</h2>
+					<p>Press <kbd>y</kbd> twice to start with a random character. Press <kbd>Space</kbd> to dismiss the intro screens.</p>
+					<h3>Movement</h3>
+					<table class="directions" aria-label="Movement keys">
+						<tbody>
+							<tr>
+								<td aria-label="y, northwest"><kbd>y</kbd> ↖</td>
+								<td aria-label="k, north"><kbd>k</kbd> ↑</td>
+								<td aria-label="u, northeast"><kbd>u</kbd> ↗</td>
+								</tr>
+							<tr>
+								<td aria-label="h, west"><kbd>h</kbd> ←</td>
+								<td aria-label="period, wait"><kbd>.</kbd> wait</td>
+								<td aria-label="l, east"><kbd>l</kbd> →</td>
+							</tr>
+							<tr>
+								<td aria-label="b, southwest"><kbd>b</kbd> ↙</td>
+								<td aria-label="j, south"><kbd>j</kbd> ↓</td>
+								<td aria-label="n, southeast"><kbd>n</kbd> ↘</td>
+							</tr>
+						</tbody>
+					</table>
+					<p>Arrow keys also move north, south, east and west.</p>
+					<h3>Common commands</h3>
+					<dl class="commands">
+						<div><dt><kbd>i</kbd></dt><dd>Inventory</dd></div>
+						<div><dt><kbd>s</kbd></dt><dd>Search</dd></div>
+						<div><dt><kbd>,</kbd></dt><dd>Pick up</dd></div>
+						<div><dt><kbd>o</kbd></dt><dd>Open a door</dd></div>
+						<div><dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Up or down stairs</dd></div>
+						<div><dt><kbd>Space</kbd></dt><dd>Continue through messages</dd></div>
+						<div><dt><kbd>Esc</kbd></dt><dd>Cancel or close a menu</dd></div>
+						<div><dt><kbd>?</kbd></dt><dd>In-game help</dd></div>
+						<div><dt><kbd>#</kbd></dt><dd>Type an extended command</dd></div>
+						<div><dt><kbd>S</kbd></dt><dd>Save and exit (Shift + s)</dd></div>
+					</dl>
+				</aside>
+			</div>
 			<footer>
 				<p>NetHack 5.0 by the NetHack DevTeam. Browser port by Guillaume Brunerie and contributors.</p>
 				<a href="./licenses/">Source and licenses</a>

@@ -3,13 +3,14 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="description" content="Play Infocom’s Zork I in your browser with a spoiler-free command guide and a notebook.">
+	<meta name="description" content="Play Infocom’s Zork I in your browser with a spoiler-free command guide, a notebook, and a map board.">
 	<title>Zork I | Games</title>
 	<link rel="icon" href="../../fontawesome-free-5.15.2-web/svgs/solid/terminal.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="./vendor/parchment.css">
 	<link rel="stylesheet" href="./zork.css">
 	<script defer src="./vendor/jquery.min.js"></script>
 	<script defer src="./zork.js"></script>
+	<script type="module" src="./map.js"></script>
 </head>
 <body>
 	<header class="zork-header zork-wrap">
@@ -21,6 +22,7 @@
 		<div class="zork-shortcuts" aria-label="On this page">
 			<a href="#guide">Command guide</a>
 			<a href="#notebook">Notebook</a>
+			<a href="#map-board">Map board</a>
 		</div>
 	</header>
 	<main class="zork-layout zork-wrap">
@@ -58,6 +60,24 @@
 				<a class="zork-back-to-game" href="#terminal-title">Back to the game</a>
 			</section>
 		</aside>
+		<section class="zork-panel zork-map" aria-labelledby="map-board">
+			<div class="zork-map-header">
+				<h2 id="map-board">Map board</h2>
+				<div class="zork-map-tools">
+					<button type="button" id="map-undo" disabled>Undo</button>
+					<button type="button" id="map-clear" disabled>Clear</button>
+				</div>
+			</div>
+			<p id="map-instructions">Draw rooms and paths with a mouse, pen, or finger.</p>
+			<div class="zork-map-surface">
+				<canvas id="map-canvas" width="800" height="480" aria-label="Zork map drawing area" aria-describedby="map-instructions" tabindex="-1">This browser cannot display the map drawing area.</canvas>
+			</div>
+			<div class="zork-map-footer">
+				<p id="map-status" role="status"></p>
+				<a href="#terminal-title">Back to the game</a>
+			</div>
+			<noscript><p>Enable JavaScript to draw a map.</p></noscript>
+		</section>
 	</main>
 	<footer class="zork-footer zork-wrap">
 		<p>Originally published by Infocom. Played here with Parchment.</p>

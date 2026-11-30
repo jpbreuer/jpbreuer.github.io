@@ -95,7 +95,19 @@ a:hover {
 
 .zork-layout {
 	grid-template-columns: minmax(0, 1fr) minmax(16rem, 21.5rem);
+	grid-template-areas:
+		"game aids"
+		"map aids";
+	grid-template-rows: max-content 1fr;
 	align-items: start;
+}
+
+.zork-console {
+	grid-area: game;
+}
+
+.zork-sidebar {
+	grid-area: aids;
 }
 
 .zork-console,
@@ -257,6 +269,86 @@ a:hover {
 	color: var(--zork-muted);
 }
 
+.zork-map {
+	grid-area: map;
+}
+
+.zork-map-header,
+.zork-map-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.75rem;
+}
+
+.zork-map h2,
+.zork-map p {
+	margin: 0;
+}
+
+.zork-map p,
+.zork-map-footer a {
+	font-size: 0.875rem;
+}
+
+.zork-map p {
+	color: var(--zork-muted);
+}
+
+.zork-map-tools {
+	display: flex;
+	gap: 0.35rem;
+}
+
+.zork-map-tools button {
+	min-width: 3.2rem;
+	min-height: 2.25rem;
+	padding: 0.25rem 0.5rem;
+	border: 1px solid var(--zork-line);
+	border-radius: 0.3rem;
+	background: var(--zork-bg);
+	color: var(--zork-text);
+	font: inherit;
+	font-size: 0.875rem;
+	cursor: pointer;
+}
+
+.zork-map-tools button:hover:enabled,
+.zork-map-tools button:focus-visible {
+	border-color: var(--zork-gold);
+}
+
+.zork-map-tools button:focus-visible {
+	outline: 2px solid var(--zork-gold);
+	outline-offset: 2px;
+}
+
+.zork-map-tools button:disabled {
+	color: var(--zork-muted);
+	cursor: default;
+}
+
+.zork-map-surface {
+	overflow: hidden;
+	margin-block: 0.65rem;
+	border: 1px solid var(--zork-line);
+	border-radius: 0.3rem;
+	background:
+		linear-gradient(to right, #e9a34b18 1px, transparent 1px) 0 0 / 21px 21px,
+		linear-gradient(to bottom, #e9a34b18 1px, transparent 1px) 0 0 / 21px 21px,
+		var(--zork-bg);
+}
+
+.zork-map-surface canvas {
+	display: block;
+	width: 100%;
+	height: auto;
+	color: var(--zork-text);
+	cursor: crosshair;
+	touch-action: none;
+}
+
 .zork-footer {
 	display: flex;
 	flex-wrap: wrap;
@@ -273,6 +365,8 @@ a:hover {
 @media (max-width: 48rem) {
 	.zork-layout {
 		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "game" "aids" "map";
+		grid-template-rows: auto;
 	}
 
 	.zork-shortcuts {
@@ -289,6 +383,10 @@ a:hover {
 	}
 
 	#focus-command {
+		min-height: 2.75rem;
+	}
+
+	.zork-map-tools button {
 		min-height: 2.75rem;
 	}
 

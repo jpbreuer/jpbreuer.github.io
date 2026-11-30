@@ -29,13 +29,13 @@ a:hover {
 }
 
 a:focus-visible,
-iframe:focus-visible {
+button:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 3px;
 }
 
 .page {
-	width: min(100% - 2rem, 65rem);
+	width: min(100% - 2rem, 76rem);
 	margin: 0 auto;
 	padding: clamp(1.25rem, 4vw, 3.5rem) 0 2rem;
 }
@@ -52,7 +52,7 @@ iframe:focus-visible {
 .game-header {
 	display: flex;
 	justify-content: space-between;
-	align-items: end;
+	align-items: baseline;
 	flex-wrap: wrap;
 	gap: 1rem;
 	padding: clamp(1.25rem, 4vw, 2.5rem) 0;
@@ -68,8 +68,7 @@ p {
 	margin: 0;
 }
 
-.game-header p,
-.controls p,
+.player-bar p,
 footer p {
 	color: var(--muted);
 }
@@ -91,13 +90,22 @@ footer p {
 	background: var(--accent);
 }
 
-.player {
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 0.35rem;
+.play-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem);
+	align-items: start;
+	gap: 1rem;
 }
 
-.controls,
+.player,
+.cheat-sheet {
+	min-width: 0;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 0.5rem;
+}
+
+.player-bar,
 footer {
 	display: flex;
 	justify-content: space-between;
@@ -107,12 +115,11 @@ footer {
 	font-size: 0.9rem;
 }
 
-.controls {
+.player-bar {
 	padding: 0.65rem 1rem;
 	border-bottom: 1px solid var(--border);
 }
 
-.controls a,
 footer a {
 	display: inline-flex;
 	align-items: center;
@@ -120,21 +127,75 @@ footer a {
 	min-height: 2rem;
 }
 
-kbd {
-	color: var(--text);
-	padding: 0.05rem 0.28rem;
-	border: 1px solid var(--border);
-	border-radius: 0.2rem;
+.guide-jump,
+.keyboard-touch {
+	display: none;
 }
 
-iframe {
-	display: block;
+#root > p {
+	display: grid;
+	place-items: center;
+	min-height: 19rem;
+	padding: 1rem;
+	text-align: center;
+	color: var(--muted);
+}
+
+.player noscript p {
+	padding: 1rem;
+}
+
+.cheat-sheet {
+	padding: 1rem;
+	color: var(--muted);
+	font-size: 0.875rem;
+}
+
+.cheat-sheet h2 {
+	margin: 0 0 0.6rem;
+	color: var(--text);
+	font: 400 1.45rem/1.15 Georgia, serif;
+}
+
+.cheat-sheet h3 {
+	margin: 1.05rem 0 0.4rem;
+	color: var(--text);
+	font-size: 0.875rem;
+}
+
+.cheat-sheet kbd {
+	color: var(--accent);
+	font-family: ui-monospace, Menlo, Consolas, monospace;
+	font-weight: 650;
+}
+
+.directions {
 	width: 100%;
-	height: clamp(31rem, 75vh, 43rem);
-	height: clamp(31rem, 75svh, 43rem);
-	border: 0;
-	border-radius: 0 0 0.35rem 0.35rem;
-	background: #1a1714;
+	margin-bottom: 0.4rem;
+	border-collapse: collapse;
+}
+
+.directions td {
+	width: 33.333%;
+	padding: 0.2rem 0.3rem;
+	border: 1px solid var(--border);
+	text-align: center;
+}
+
+.commands {
+	display: grid;
+	gap: 0.35rem;
+	margin: 0;
+}
+
+.commands > div {
+	display: grid;
+	grid-template-columns: 3.1rem minmax(0, 1fr);
+	gap: 0.35rem;
+}
+
+.commands dd {
+	margin: 0;
 }
 
 footer {
@@ -157,4 +218,30 @@ footer {
 
 .licenses li + li {
 	margin-top: 0.55rem;
+}
+
+@media (hover: none) and (pointer: coarse) {
+	.keyboard-desktop {
+		display: none;
+	}
+
+	.keyboard-touch {
+		display: inline;
+	}
+}
+
+@media (max-width: 52rem) {
+	.play-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.guide-jump {
+		display: inline-flex;
+		min-height: 2rem;
+		align-items: center;
+	}
+
+	.directions {
+		max-width: 18rem;
+	}
 }
