@@ -21,7 +21,7 @@ body {
 }
 
 .shell {
-	width: min(100% - 2.5rem, 59rem);
+	width: min(100% - 2.5rem, 72rem);
 	margin-inline: auto;
 	padding-block: 1.5rem 4rem;
 }
@@ -76,9 +76,10 @@ p {
 }
 
 .games {
+	--card-gap: 1.25rem;
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 1.25rem;
+	gap: var(--card-gap);
 }
 
 .game {
@@ -166,6 +167,20 @@ p {
 
 .art-credit a {
 	color: inherit;
+}
+
+@media (min-width: 62rem) {
+	.games {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (42rem < width < 62rem) {
+	.game:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+		justify-self: center;
+		width: calc((100% - var(--card-gap)) / 2);
+	}
 }
 
 @media (max-width: 42rem) {

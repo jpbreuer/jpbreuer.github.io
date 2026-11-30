@@ -1,0 +1,702 @@
+(function() {
+  var Engine = window.Engine = {
+
+    VERSION: 1.3,
+    MAX_STORE: 99999999999999,
+    SAVE_DISPLAY: 30 * 1000,
+    GAME_OVER: false,
+
+    //object event types
+    topics: {},
+
+    Perks: {
+      'boxer': {
+        name: _('boxer'),
+        desc: _('punches do more damage'),
+        /// TRANSLATORS : means with more force.
+        notify: _('learned to throw punches with purpose')
+      },
+      'martial artist': {
+        name: _('martial artist'),
+        desc: _('punches do even more damage.'),
+        notify: _('learned to fight quite effectively without weapons')
+      },
+      'unarmed master': {
+        /// TRANSLATORS : master of unarmed combat
+        name: _('unarmed master'),
+        desc: _('punch twice as fast, and with even more force'),
+        notify: _('learned to strike faster without weapons')
+      },
+      'barbarian': {
+        name: _('barbarian'),
+        desc: _('melee weapons deal more damage'),
+        notify: _('learned to swing weapons with force')
+      },
+      'slow metabolism': {
+        name: _('slow metabolism'),
+        desc: _('go twice as far without eating'),
+        notify: _('learned how to ignore the hunger')
+      },
+      'desert rat': {
+        name: _('desert rat'),
+        desc: _('go twice as far without drinking'),
+        notify: _('learned to love the dry air')
+      },
+      'evasive': {
+        name: _('evasive'),
+        desc: _('dodge attacks more effectively'),
+        notify: _("learned to be where they're not")
+      },
+      'precise': {
+        name: _('precise'),
+        desc: _('land blows more often'),
+        notify: _('learned to predict their movement')
+      },
+      'scout': {
+        name: _('scout'),
+        desc: _('see farther'),
+        notify: _('learned to look ahead')
+      },
+      'stealthy': {
+        name: _('stealthy'),
+        desc: _('better avoid conflict in the wild'),
+        notify: _('learned how not to be seen')
+      },
+      'gastronome': {
+        name: _('gastronome'),
+        desc: _('restore more health when eating'),
+        notify: _('learned to make the most of food')
+      }
+    },
+
+    options: {
+      state: null,
+      debug: false,
+      log: false,
+      doubleTime: false
+    },
+
+    init: function(options) {
+      this.options = $.extend(
+        this.options,
+        options
+      );
+      this._debug = this.options.debug;
+      this._log = this.options.log;
+
+      Engine.disableSelection();
+
+      if(this.options.state != null) {
+        window.State = this.options.state;
+      } else {
+        Engine.loadGame();
+      }
+
+      $('<div>').attr('id', 'locationSlider').appendTo('#main');
+
+      var menu = $('<nav>').addClass('menu').attr('aria-label', 'Game controls').appendTo('#game-controls');
+      var language = $('<select>').addClass('menuBtn').attr('aria-label', 'Language').appendTo(menu);
+      $.each(langs, function(name, label) {
+        $('<option>').val(name).text(label).appendTo(language);
+      });
+      language.val(lang).on('change', function() { Engine.switchLanguage(this.value); });
+
+      $('<button type="button">').addClass('volume menuBtn').text(_('sound on.'))
+        .click(() => Engine.toggleVolume()).appendTo(menu);
+      $('<button type="button">').addClass('lightsOff menuBtn').text(_('lights off.'))
+        .click(Engine.turnLightsOff).appendTo(menu);
+      $('<button type="button">').addClass('hyper menuBtn').text(_('hyper.'))
+        .click(Engine.confirmHyperMode).appendTo(menu);
+      $('<button type="button">').addClass('menuBtn').text(_('restart.'))
+        .click(Engine.confirmDelete).appendTo(menu);
+      $('<button type="button">').addClass('menuBtn').text(_('save.'))
+        .click(Engine.exportImport).appendTo(menu);
+
+      // Register keypress handlers
+      $('body').off('keydown').keydown(Engine.keyDown);
+      $('body').off('keyup').keyup(Engine.keyUp);
+
+      // subscribe to stateUpdates
+      $.Dispatch('stateUpdate').subscribe(Engine.handleStateUpdates);
+
+      $SM.init();
+      AudioEngine.init();
+      Notifications.init();
+      Events.init();
+      Room.init();
+
+
+      if(typeof $SM.get('stores.wood') != 'undefined') {
+        Outside.init();
+      }
+      if($SM.get('stores.compass', true) > 0) {
+        Path.init();
+      }
+      if ($SM.get('features.location.fabricator')) {
+        Fabricator.init();
+      }
+      if($SM.get('features.location.spaceShip')) {
+        Ship.init();
+      }
+
+      if($SM.get('config.lightsOff', true)){
+        Engine.turnLightsOff();
+      }
+
+      if($SM.get('config.hyperMode', true)){
+        Engine.triggerHyperMode();
+      }
+
+      Engine.toggleVolume(Boolean($SM.get('config.soundOn')));
+      if(!AudioEngine.isAudioContextRunning()){
+        document.addEventListener('click', Engine.resumeAudioContext, true);
+      }
+      
+      DarkRoomSite.writeLanguage(lang);
+      $('#saveNotify').text(_('saved.'));
+      Engine.travelTo(Room);
+
+
+    },
+    resumeAudioContext: function () {
+      AudioEngine.tryResumingAudioContext();
+      
+      // turn on music!
+          AudioEngine.setMasterVolume($SM.get('config.soundOn') ? 1.0 : 0.0, 0);
+
+      document.removeEventListener('click', Engine.resumeAudioContext);
+    },
+    saveGame: function() {
+      if(Engine._saveTimer != null) {
+        clearTimeout(Engine._saveTimer);
+      }
+      if(DarkRoomSite.writeSave(State) &&
+          (typeof Engine._lastNotify == 'undefined' || Date.now() - Engine._lastNotify > Engine.SAVE_DISPLAY)) {
+        $('#saveNotify').css('opacity', 1).animate({opacity: 0}, 1000, 'linear');
+        Engine._lastNotify = Date.now();
+      }
+    },
+
+    loadGame: function() {
+      var savedState = DarkRoomSite.readSave();
+      if(savedState) {
+        window.State = savedState;
+        $SM.updateOldState();
+        Engine.log("loaded save!");
+      } else {
+        window.State = {};
+        $SM.set('version', Engine.VERSION);
+      }
+    },
+
+    exportImport: function() {
+      Events.startEvent({
+        title: _('Export / Import'),
+        scenes: {
+          start: {
+            text: [
+              _('export or import save data, for backing up'),
+              _('or migrating computers')
+            ],
+            buttons: {
+              'export': {
+                text: _('export'),
+                nextScene: {1: 'inputExport'}
+              },
+              'import': {
+                text: _('import'),
+                nextScene: {1: 'confirm'}
+              },
+              'cancel': {
+                text: _('cancel'),
+                nextScene: 'end'
+              }
+            }
+          },
+          'inputExport': {
+            text: [_('save this.')],
+            textarea: Engine.export64(),
+            onLoad: function() { Engine.event('progress', 'export'); },
+            readonly: true,
+            buttons: {
+              'done': {
+                text: _('got it'),
+                nextScene: 'end',
+                onChoose: Engine.disableSelection
+              }
+            }
+          },
+          'confirm': {
+            text: [
+              _('are you sure?'),
+              _('this will replace your current game.'),
+              _('this is irreversible.')
+            ],
+            buttons: {
+              'yes': {
+                text: _('yes'),
+                nextScene: {1: 'inputImport'},
+                onChoose: Engine.enableSelection
+              },
+              'no': {
+                text: _('no'),
+                nextScene: {1: 'start'}
+              }
+            }
+          },
+          'inputImport': {
+            text: [_('put the save code here.')],
+            textarea: '',
+            buttons: {
+              'okay': {
+                text: _('import'),
+                nextScene: 'end',
+                onChoose: Engine.import64
+              },
+              'cancel': {
+                text: _('cancel'),
+                nextScene: 'end'
+              }
+            }
+          }
+        }
+      });
+    },
+
+    generateExport64: function() {
+      return DarkRoomSite.encodeSave(State);
+    },
+
+    export64: function() {
+      Engine.saveGame();
+      Engine.enableSelection();
+      return Engine.generateExport64();
+    },
+
+    import64: function(string64) {
+      Engine.disableSelection();
+      if(DarkRoomSite.importSave(string64)) {
+        location.reload();
+      } else {
+        Notifications.notify(null, _('could not import that save.'));
+      }
+    },
+
+    event: function() {},
+
+    confirmDelete: function() {
+      Events.startEvent({
+        title: _('Restart?'),
+        scenes: {
+          start: {
+            text: [_('restart the game?')],
+            buttons: {
+              'yes': {
+                text: _('yes'),
+                nextScene: 'end',
+                onChoose: Engine.deleteSave
+              },
+              'no': {
+                text: _('no'),
+                nextScene: 'end'
+              }
+            }
+          }
+        }
+      });
+    },
+
+    deleteSave: function(noReload) {
+      var prestige = Prestige.get();
+      window.State = {};
+      DarkRoomSite.clearSave();
+      Prestige.set(prestige);
+      if(!noReload) {
+        location.reload();
+      }
+    },
+
+    findStylesheet: function(title) {
+      for(var i=0; i<document.styleSheets.length; i++) {
+        var sheet = document.styleSheets[i];
+        if(sheet.title == title) {
+          return sheet;
+        }
+      }
+      return null;
+    },
+
+    isLightsOff: function() {
+      var darkCss = Engine.findStylesheet('darkenLights');
+      if ( darkCss != null && !darkCss.disabled ) {
+        return true;
+      }
+      return false;
+    },
+
+    turnLightsOff: function() {
+      var darkCss = Engine.findStylesheet('darkenLights');
+      if (darkCss == null) {
+        $('head').append('<link rel="stylesheet" href="css/dark.css" type="text/css" title="darkenLights" />');
+        $('.lightsOff').text(_('lights on.'));
+        $SM.set('config.lightsOff', true, true);
+      } else if (darkCss.disabled) {
+        darkCss.disabled = false;
+        $('.lightsOff').text(_('lights on.'));
+        $SM.set('config.lightsOff', true,true);
+      } else {
+        $("#darkenLights").attr("disabled", "disabled");
+        darkCss.disabled = true;
+        $('.lightsOff').text(_('lights off.'));
+        $SM.set('config.lightsOff', false, true);
+      }
+    },
+
+    confirmHyperMode: function(){
+      if (!Engine.options.doubleTime) {
+        Events.startEvent({
+          title: _('Go Hyper?'),
+          scenes: {
+            start: {
+              text: [_('turning hyper mode speeds up the game to x2 speed. do you want to do that?')],
+              buttons: {
+                'yes': {
+                  text: _('yes'),
+                  nextScene: 'end',
+                  onChoose: Engine.triggerHyperMode
+                },
+                'no': {
+                  text: _('no'),
+                  nextScene: 'end'
+                }
+              }
+            }
+          }
+        });
+      } else {
+        Engine.triggerHyperMode();
+      }
+    },
+
+    triggerHyperMode: function() {
+      Engine.options.doubleTime = !Engine.options.doubleTime;
+      if(Engine.options.doubleTime)
+        $('.hyper').text(_('classic.'));
+      else
+        $('.hyper').text(_('hyper.'));
+
+      $SM.set('config.hyperMode', Engine.options.doubleTime, false);
+    },
+
+    // Gets a guid
+    getGuid: function() {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        var r = Math.random()*16|0, v = c == 'x' ? r : (r&0x3|0x8);
+        return v.toString(16);
+      });
+    },
+
+    activeModule: null,
+
+    travelTo: function(module) {
+      if(Engine.activeModule == module) {
+        return;
+      }
+
+      var currentIndex = Engine.activeModule ? $('.location').index(Engine.activeModule.panel) : 1;
+      $('div.headerButton').removeClass('selected');
+      module.tab.addClass('selected');
+
+      var slider = $('#locationSlider');
+      var stores = $('#storesContainer');
+      var panelIndex = $('.location').index(module.panel);
+      var diff = Math.abs(panelIndex - currentIndex);
+      slider.animate({left: -(panelIndex * 700) + 'px'}, 300 * diff);
+
+      if($SM.get('stores.wood') !== undefined) {
+        // FIXME Why does this work if there's an animation queue...?
+        stores.animate({right: -(panelIndex * 700) + 'px'}, 300 * diff);
+      }
+
+      if(Engine.activeModule == Room || Engine.activeModule == Path || Engine.activeModule == Fabricator) {
+        // Don't fade out the weapons if we're switching to a module
+        // where we're going to keep showing them anyway.
+        if (module != Room && module != Path && module != Fabricator) {
+          $('div#weapons').animate({opacity: 0}, 300);
+        }
+      }
+
+      if(module == Room || module == Path || module == Fabricator) {
+        $('div#weapons').animate({opacity: 1}, 300);
+      }
+
+      Engine.activeModule = module;
+      module.onArrival(diff);
+      Notifications.printQueue(module);
+    },
+
+    /* Move the stores panel beneath top_container (or to top: 0px if top_container
+     * either hasn't been filled in or is null) using transition_diff to sync with
+     * the animation in Engine.travelTo().
+     */
+    moveStoresView: function(top_container, transition_diff) {
+      var stores = $('#storesContainer');
+
+      // If we don't have a storesContainer yet, leave.
+      if(typeof(stores) === 'undefined') return;
+
+      if(typeof(transition_diff) === 'undefined') transition_diff = 1;
+
+      if(top_container === null) {
+        stores.animate({top: '0px'}, {queue: false, duration: 300 * transition_diff});
+      }
+      else if(!top_container.length) {
+        stores.animate({top: '0px'}, {queue: false, duration: 300 * transition_diff});
+      }
+      else {
+        stores.animate({
+          top: top_container.height() + 26 + 'px'
+        }, {
+          queue: false,
+          duration: 300 * transition_diff
+        });
+      }
+    },
+
+    log: function(msg) {
+      if(this._log) {
+        console.log(msg);
+      }
+    },
+
+    updateSlider: function() {
+      var slider = $('#locationSlider');
+      slider.width((slider.children().length * 700) + 'px');
+    },
+
+    updateOuterSlider: function() {
+      var slider = $('#outerSlider');
+      slider.width((slider.children().length * 700) + 'px');
+    },
+
+    getIncomeMsg: function(num, delay) {
+      return _("{0} per {1}s", (num > 0 ? "+" : "") + num, delay);
+      //return (num > 0 ? "+" : "") + num + " per " + delay + "s";
+    },
+
+    keyLock: false,
+    tabNavigation: true,
+    restoreNavigation: false,
+
+    keyDown: function(e) {
+      e = e || window.event;
+      if(!Engine.keyPressed && !Engine.keyLock) {
+        Engine.pressed = true;
+        if(Engine.activeModule.keyDown) {
+          Engine.activeModule.keyDown(e);
+        }
+      }
+      return jQuery.inArray(e.keycode, [37,38,39,40]) < 0;
+    },
+
+    keyUp: function(e) {
+      Engine.pressed = false;
+      if(Engine.activeModule.keyUp) {
+        Engine.activeModule.keyUp(e);
+      } else {
+        switch(e.which) {
+          case 38: // Up
+          case 87:
+            Engine.log('up');
+            break;
+          case 40: // Down
+          case 83:
+            Engine.log('down');
+            break;
+          case 37: // Left
+          case 65:
+            if (Engine.tabNavigation) {
+              if (Engine.activeModule == Ship && Fabricator.tab) {
+                Engine.travelTo(Fabricator);
+              }
+              else if ((Engine.activeModule == Ship || Engine.activeModule == Fabricator) && Path.tab) {
+                Engine.travelTo(Path);
+              }
+              else if (Engine.activeModule == Path && Outside.tab) {
+                Engine.travelTo(Outside);
+              } 
+              else if (Engine.activeModule == Outside && Room.tab) {
+                Engine.travelTo(Room);
+              }
+            }
+            Engine.log('left');
+            break;
+          case 39: // Right
+          case 68:
+            if (Engine.tabNavigation){
+              if (Engine.activeModule == Room && Outside.tab) {
+                Engine.travelTo(Outside);
+              }
+              else if (Engine.activeModule == Outside && Path.tab){
+                Engine.travelTo(Path);
+              }
+              else if(Engine.activeModule == Path && Fabricator.tab) {
+                Engine.travelTo(Fabricator);
+              }
+              else if ((Engine.activeModule == Path || Engine.activeModule == Fabricator) && Ship.tab){
+                Engine.travelTo(Ship);
+              }
+            }
+            Engine.log('right');
+            break;
+        }
+      }
+      if(Engine.restoreNavigation){
+        Engine.tabNavigation = true;
+        Engine.restoreNavigation = false;
+      }
+      return false;
+    },
+
+    swipeLeft: function(e) {
+      if(Engine.activeModule.swipeLeft) {
+        Engine.activeModule.swipeLeft(e);
+      }
+    },
+
+    swipeRight: function(e) {
+      if(Engine.activeModule.swipeRight) {
+        Engine.activeModule.swipeRight(e);
+      }
+    },
+
+    swipeUp: function(e) {
+      if(Engine.activeModule.swipeUp) {
+        Engine.activeModule.swipeUp(e);
+      }
+    },
+
+    swipeDown: function(e) {
+      if(Engine.activeModule.swipeDown) {
+        Engine.activeModule.swipeDown(e);
+      }
+    },
+
+    disableSelection: function() {
+      document.onselectstart = eventNullifier; // this is for IE
+      document.onmousedown = eventNullifier; // this is for the rest
+    },
+
+    enableSelection: function() {
+      document.onselectstart = eventPassthrough;
+      document.onmousedown = eventPassthrough;
+    },
+
+    autoSelect: function(selector) {
+      $(selector).focus().select();
+    },
+
+    handleStateUpdates: function(e){
+
+    },
+
+    switchLanguage: function(language) {
+      DarkRoomSite.writeLanguage(language);
+      var url = new URL(location.href);
+      url.searchParams.set('lang', language);
+      location.href = url.href;
+    },
+
+    toggleVolume: function(enabled /* optional */) {
+      if (enabled == null) {
+        enabled = !$SM.get('config.soundOn');
+      }
+      if (!enabled) {
+        $('.volume').text(_('sound on.'));
+        $SM.set('config.soundOn', false);
+        AudioEngine.setMasterVolume(0.0);
+      } else {
+        $('.volume').text(_('sound off.'));
+        $SM.set('config.soundOn', true);
+        AudioEngine.setMasterVolume(1.0);
+      }
+    },
+
+    setInterval: function(callback, interval, skipDouble){
+      if( Engine.options.doubleTime && !skipDouble ){
+        Engine.log('Double time, cutting interval in half');
+        interval /= 2;
+      }
+
+      return setInterval(callback, interval);
+
+    },
+
+    setTimeout: function(callback, timeout, skipDouble){
+
+      if( Engine.options.doubleTime && !skipDouble ){
+        Engine.log('Double time, cutting timeout in half');
+        timeout /= 2;
+      }
+
+      return setTimeout(callback, timeout);
+
+    }
+  };
+
+  function eventNullifier(e) {
+    return $(e.target).hasClass('menuBtn');
+  }
+
+  function eventPassthrough(e) {
+    return true;
+  }
+
+
+})();
+
+function inView(dir, elem){
+
+  var scTop = $('#main').offset().top;
+  var scBot = scTop + $('#main').height();
+
+  var elTop = elem.offset().top;
+  var elBot = elTop + elem.height();
+
+  if( dir == 'up' ){
+    // STOP MOVING IF BOTTOM OF ELEMENT IS VISIBLE IN SCREEN
+    return ( elBot < scBot );
+  } else if( dir == 'down' ){
+    return ( elTop > scTop );
+  } else {
+    return ( ( elBot <= scBot ) && ( elTop >= scTop ) );
+  }
+
+}
+
+function setYPosition(elem, y) {
+  var elTop = parseInt( elem.css('top'), 10 );
+  elem.css('top', `${y}px`);
+}
+
+
+//create jQuery Callbacks() to handle object events
+$.Dispatch = function( id ) {
+  var callbacks, topic = id && Engine.topics[ id ];
+  if ( !topic ) {
+    callbacks = jQuery.Callbacks();
+    topic = {
+      publish: callbacks.fire,
+      subscribe: callbacks.add,
+      unsubscribe: callbacks.remove
+    };
+    if ( id ) {
+      Engine.topics[ id ] = topic;
+    }
+  }
+  return topic;
+};
+
+$(function() {
+  Engine.init();
+});
