@@ -92,21 +92,30 @@ p {
 }
 
 .game-art {
-	height: clamp(4rem, 12vw, 7rem);
+	position: relative;
+	aspect-ratio: 2 / 1;
+	max-height: 15rem;
 	border-bottom: 1px solid var(--border);
+	background: var(--background);
 }
 
-.zork-art {
-	background:
-		repeating-linear-gradient(115deg, transparent 0 1.45rem, #e9a34b22 1.45rem 1.5rem),
-		linear-gradient(110deg, #2b2119, #55381d);
+.game-scene {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 }
 
-.nethack-art {
-	background:
-		repeating-linear-gradient(90deg, #d7ba7140 0 1px, transparent 1px 1.3rem),
-		repeating-linear-gradient(0deg, #d7ba7130 0 1px, transparent 1px 1.3rem),
-		linear-gradient(110deg, #272719, #474522);
+.game-tile {
+	position: absolute;
+	inset: 0.65rem 0.65rem auto auto;
+	width: 42px;
+	height: 42px;
+	padding: 4px;
+	border: 1px solid var(--border);
+	border-radius: 0.35rem;
+	background: #171512ed;
+	image-rendering: pixelated;
 }
 
 .game-details {
@@ -148,6 +157,15 @@ p {
 .play:hover {
 	background: var(--text);
 	color: var(--background);
+}
+
+.art-credit {
+	font-size: 0.8125rem;
+	text-align: right;
+}
+
+.art-credit a {
+	color: inherit;
 }
 
 @media (max-width: 42rem) {
