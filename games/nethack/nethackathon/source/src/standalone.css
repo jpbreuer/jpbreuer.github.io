@@ -1,0 +1,27 @@
+#annotate {
+	font-family: "Courier New", Menlo, "DejaVu Sans Mono", Courier, monospace;
+}
+
+.nh-clickable {
+	cursor: pointer;
+	font-weight: bold;
+	text-decoration: underline;
+}
+
+.theme--dark.v-application {
+	background-color: #121212 !important;
+}
+
+.price-tool,
+.sokoban-tool {
+	padding: 0.75rem;
+}
+
+.sokoban-tool {
+	overflow-x: auto;
+}
+
+.sokoban-tool:focus-visible {
+	outline: 2px solid #e9a34b;
+	outline-offset: -2px;
+}

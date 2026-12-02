@@ -15,8 +15,6 @@
 		<script type="module" src="./play/assets/index-DsvoyYqk.js"></script>
 		<script type="module" src="./companions.js"></script>
 		<script type="module" src="./run-tools.js"></script>
-		<script type="module" src="./price-id.js"></script>
-		<script type="module" src="./sokoban.js"></script>
 		<script type="module" src="./wiki.js"></script>
 	</head>
 	<body>
@@ -134,58 +132,12 @@
 						</details>
 					</section>
 					<section id="price-id" class="companion-panel" role="tabpanel" aria-labelledby="price-id-tab" tabindex="0">
-						<header class="tool-header"><h2>Shop price identification</h2></header>
-						<p>Enter the shopkeeper’s asking price for one unidentified item.</p>
-						<form id="price-id-form" class="price-form">
-							<div class="tool-fields">
-								<label class="tool-field tool-field-wide">Item type
-									<select name="category">
-										<option value="scroll">Scroll</option>
-										<option value="potion">Potion</option>
-										<option value="ring">Ring</option>
-										<option value="wand">Wand</option>
-										<option value="spellbook">Spellbook</option>
-										<option value="amulet">Amulet</option>
-									</select>
-								</label>
-								<label class="tool-field">Asking price per item
-									<input type="number" name="price" min="1" step="1" required inputmode="numeric">
-								</label>
-								<label class="tool-field">Charisma
-									<input type="number" name="charisma" min="3" max="25" step="1" value="10" required inputmode="numeric">
-								</label>
-							</div>
-							<div class="price-options">
-								<label><input type="checkbox" name="sucker" aria-describedby="price-markup-help"> Extra customer markup</label>
-								<p class="tool-hint" id="price-markup-help">For a Tourist below experience level 15, a visible shirt, or a dunce cap.</p>
-								<label><input type="checkbox" name="angry"> Angry shopkeeper</label>
-							</div>
-							<button class="tool-button" type="submit">Find matches</button>
-						</form>
-						<p id="price-id-status" class="tool-status" role="status"></p>
-						<ul id="price-id-results" class="price-results" hidden></ul>
-						<p class="tool-hint">For ordinary shop stock. Exhausted wands, unique items, and items already on the bill can have different prices. <a href="./licenses/">NetHack 5.0 source and license</a></p>
+						<iframe class="upstream-tool" data-tool-src="./nethackathon/?tool=price-id" title="NetHackathon Price ID" loading="lazy"></iframe>
+						<p class="tool-hint"><a href="https://nethackathon.org/annotate/" target="_blank" rel="noopener">NetHackathon #annotate <span aria-hidden="true">↗</span></a></p>
 					</section>
 					<section id="sokoban" class="companion-panel" role="tabpanel" aria-labelledby="sokoban-tab" tabindex="0">
-						<header class="tool-header"><h2>Sokoban practice</h2></header>
-						<p id="sokoban-help">Push every crate onto a marked goal. Focus the board to use arrow keys or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd>.</p>
-						<label class="tool-field sokoban-level" for="sokoban-level">Puzzle
-							<select id="sokoban-level"></select>
-						</label>
-						<div id="sokoban-board" class="sokoban-board" role="group" tabindex="0" aria-label="Sokoban board" aria-describedby="sokoban-help sokoban-status"></div>
-						<p id="sokoban-status" class="tool-status" role="status"></p>
-						<div class="sokoban-controls">
-							<div class="sokoban-directions" role="group" aria-label="Move">
-								<button class="tool-button" type="button" data-sokoban-move="up" aria-label="Move up">↑</button>
-								<button class="tool-button" type="button" data-sokoban-move="left" aria-label="Move left">←</button>
-								<button class="tool-button" type="button" data-sokoban-move="down" aria-label="Move down">↓</button>
-								<button class="tool-button" type="button" data-sokoban-move="right" aria-label="Move right">→</button>
-							</div>
-							<div class="sokoban-actions">
-								<button class="tool-button" id="sokoban-undo" type="button">Undo</button>
-								<button class="tool-button" id="sokoban-restart" type="button">Restart</button>
-							</div>
-						</div>
+						<iframe class="upstream-tool" data-tool-src="./nethackathon/?tool=sokoban" title="NetHackathon Sokoban" loading="lazy"></iframe>
+						<p class="tool-hint"><a href="https://nethackathon.org/annotate/" target="_blank" rel="noopener">NetHackathon #annotate <span aria-hidden="true">↗</span></a></p>
 					</section>
 					<div class="companion-footer">
 						<a class="terminal-jump" href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>

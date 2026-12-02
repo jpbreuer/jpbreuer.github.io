@@ -23,6 +23,8 @@ if (tablist) {
 				entry.button.tabIndex = selected ? 0 : -1;
 				entry.panel.hidden = !selected;
 			}
+			const frame = tab.panel.querySelector('iframe[data-tool-src]');
+			if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.toolSrc;
 			keepTabVisible(tab.button);
 		}
 
