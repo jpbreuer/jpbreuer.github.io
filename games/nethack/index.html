@@ -4,7 +4,7 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="theme-color" content="#171512">
-		<meta name="description" content="Play NetHack 5.0 in a keyboard-first browser terminal with a cheat sheet, run notes, and an intrinsic tracker.">
+		<meta name="description" content="Play NetHack 5.0 with a keyboard-first terminal, the NetHackathon companion, and a searchable NetHack Wiki reader.">
 		<title>Play NetHack</title>
 		<link rel="icon" type="image/webp" href="./play/favicon.webp">
 		<link rel="stylesheet" href="./play/assets/index-o_ILFqPX.css">
@@ -14,6 +14,7 @@
 		<link rel="modulepreload" href="./play/assets/chunk-emscripten-DRCl1Ylk.js">
 		<script type="module" src="./play/assets/index-DsvoyYqk.js"></script>
 		<script type="module" src="./run-tools.js"></script>
+		<script type="module" src="./wiki.js"></script>
 	</head>
 	<body>
 		<main class="page">
@@ -22,7 +23,7 @@
 			</nav>
 			<header class="game-header">
 				<h1>NetHack</h1>
-				<a class="wiki" href="https://nethackwiki.com/" target="_blank" rel="noopener" aria-label="NetHack Wiki (opens in a new tab)">NetHack Wiki <span aria-hidden="true">↗</span></a>
+				<a class="wiki" href="#wiki-reference">NetHack Wiki <span aria-hidden="true">↓</span></a>
 			</header>
 			<div class="play-layout">
 				<section class="player" aria-label="NetHack game">
@@ -78,54 +79,73 @@
 					</dl>
 				</aside>
 			</div>
-			<section id="run-tools" aria-labelledby="run-tools-heading">
-				<header class="run-tools-header">
-					<h2 id="run-tools-heading">Run tools</h2>
-					<p id="run-tools-status" role="status"></p>
+			<section id="run-tools" class="reference-card" aria-labelledby="run-tools-heading">
+				<header class="reference-header">
+					<h2 id="run-tools-heading">NetHackathon #annotate</h2>
+					<a href="https://nethackathon.org/annotate/" target="_blank" rel="noopener" aria-label="Open NetHackathon in a new tab">Open on NetHackathon <span aria-hidden="true">↗</span></a>
 				</header>
-				<div class="run-panels">
-					<section class="run-panel notes-panel" aria-labelledby="run-notes-heading">
-						<h3 id="run-notes-heading"><label for="run-notes">Run notes</label></h3>
-						<p>Keep track of stairs, shops, stashes, and places to revisit.</p>
-						<textarea id="run-notes" data-run-field="notes" rows="7" placeholder="Level 3: locked shop. Spare food by the upstairs."></textarea>
-						<p class="run-tip">In the game, <kbd>#annotate</kbd> labels your current dungeon level. <kbd>#overview</kbd> shows those labels.</p>
-					</section>
-					<section class="run-panel" aria-labelledby="tracker-heading">
-						<h3 id="tracker-heading">Character tracker</h3>
-						<p>Check off traits as you discover them. Use <kbd>Ctrl</kbd> + <kbd>x</kbd> in the game to see your attributes.</p>
-						<fieldset class="intrinsics">
-							<legend>Intrinsics</legend>
-							<div class="intrinsic-list">
-								<label><input type="checkbox" data-run-field="fire-resistance"> Fire resistance</label>
-								<label><input type="checkbox" data-run-field="cold-resistance"> Cold resistance</label>
-								<label><input type="checkbox" data-run-field="shock-resistance"> Shock resistance</label>
-								<label><input type="checkbox" data-run-field="sleep-resistance"> Sleep resistance</label>
-								<label><input type="checkbox" data-run-field="poison-resistance"> Poison resistance</label>
-								<label><input type="checkbox" data-run-field="disintegration-resistance"> Disintegration resistance</label>
-								<label><input type="checkbox" data-run-field="see-invisible"> See invisible</label>
-								<label><input type="checkbox" data-run-field="telepathy"> Telepathy</label>
-								<label><input type="checkbox" data-run-field="speed"> Speed</label>
-								<label><input type="checkbox" data-run-field="stealth"> Stealth</label>
-								<label><input type="checkbox" data-run-field="searching"> Searching</label>
-								<label><input type="checkbox" data-run-field="warning"> Warning</label>
-								<label><input type="checkbox" data-run-field="teleport-control"> Teleport control</label>
+				<iframe class="annotate-frame" src="https://nethackathon.org/annotate/" title="NetHackathon #annotate companion" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+				<details class="local-run-tools">
+					<summary>Local notes and tracker</summary>
+					<p id="run-tools-status" role="status"></p>
+					<div class="run-panels">
+						<section class="run-panel notes-panel" aria-labelledby="run-notes-heading">
+							<h3 id="run-notes-heading"><label for="run-notes">Run notes</label></h3>
+							<p>Keep track of stairs, shops, stashes, and places to revisit.</p>
+							<textarea id="run-notes" data-run-field="notes" rows="7" placeholder="Level 3: locked shop. Spare food by the upstairs."></textarea>
+							<p class="run-tip">In the game, <kbd>#annotate</kbd> labels your current dungeon level. <kbd>#overview</kbd> shows those labels.</p>
+						</section>
+						<section class="run-panel" aria-labelledby="tracker-heading">
+							<h3 id="tracker-heading">Character tracker</h3>
+							<p>Check off traits as you discover them. Use <kbd>Ctrl</kbd> + <kbd>x</kbd> in the game to see your attributes.</p>
+							<fieldset class="intrinsics">
+								<legend>Intrinsics</legend>
+								<div class="intrinsic-list">
+									<label><input type="checkbox" data-run-field="fire-resistance"> Fire resistance</label>
+									<label><input type="checkbox" data-run-field="cold-resistance"> Cold resistance</label>
+									<label><input type="checkbox" data-run-field="shock-resistance"> Shock resistance</label>
+									<label><input type="checkbox" data-run-field="sleep-resistance"> Sleep resistance</label>
+									<label><input type="checkbox" data-run-field="poison-resistance"> Poison resistance</label>
+									<label><input type="checkbox" data-run-field="disintegration-resistance"> Disintegration resistance</label>
+									<label><input type="checkbox" data-run-field="see-invisible"> See invisible</label>
+									<label><input type="checkbox" data-run-field="telepathy"> Telepathy</label>
+									<label><input type="checkbox" data-run-field="speed"> Speed</label>
+									<label><input type="checkbox" data-run-field="stealth"> Stealth</label>
+									<label><input type="checkbox" data-run-field="searching"> Searching</label>
+									<label><input type="checkbox" data-run-field="warning"> Warning</label>
+									<label><input type="checkbox" data-run-field="teleport-control"> Teleport control</label>
+								</div>
+							</fieldset>
+							<div class="tracker-values">
+								<label for="run-protection">Protection bonus</label>
+								<input id="run-protection" type="number" min="0" step="1" inputmode="numeric" data-run-field="protection">
+								<label for="run-prayer">Last prayer turn</label>
+								<input id="run-prayer" type="number" min="0" step="1" inputmode="numeric" data-run-field="last-prayer">
 							</div>
-						</fieldset>
-						<div class="tracker-values">
-							<label for="run-protection">Protection bonus</label>
-							<input id="run-protection" type="number" min="0" step="1" inputmode="numeric" data-run-field="protection">
-							<label for="run-prayer">Last prayer turn</label>
-							<input id="run-prayer" type="number" min="0" step="1" inputmode="numeric" data-run-field="last-prayer">
-						</div>
-					</section>
+						</section>
+					</div>
+				</details>
+				<a class="terminal-jump" href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>
+			</section>
+			<section id="wiki-reference" class="reference-card" aria-labelledby="wiki-heading">
+				<header class="reference-header">
+					<h2 id="wiki-heading">NetHack Wiki</h2>
+					<a href="https://nethackwiki.com/" target="_blank" rel="noopener" aria-label="Open NetHack Wiki in a new tab">Open on NetHackWiki <span aria-hidden="true">↗</span></a>
+				</header>
+				<form id="wiki-search" class="wiki-search" role="search" aria-label="NetHack Wiki" action="https://nethackwiki.com/wiki/Special:Search" method="get" target="_blank" rel="noopener">
+					<label for="wiki-query">Search the wiki</label>
+					<input id="wiki-query" type="search" name="search" placeholder="Try Sokoban or ascension" required maxlength="240" autocomplete="off">
+					<button type="submit">Search</button>
+				</form>
+				<p id="wiki-status" role="status"></p>
+				<div class="wiki-navigation">
+					<button id="wiki-back" type="button" hidden>Back</button>
+					<a id="wiki-source" href="https://nethackwiki.com/" target="_blank" rel="noopener" hidden>Article source and contributors <span aria-hidden="true">↗</span></a>
 				</div>
-				<div class="run-tools-links">
-					<a href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>
-					<nav aria-label="NetHack Wiki guides">
-						<a href="https://nethackwiki.com/wiki/Price_identification" target="_blank" rel="noopener" aria-label="Shop price identification (opens in a new tab)">Shop price identification <span aria-hidden="true">↗</span></a>
-						<a href="https://nethackwiki.com/wiki/Sokoban" target="_blank" rel="noopener" aria-label="Sokoban guide (opens in a new tab)">Sokoban guide <span aria-hidden="true">↗</span></a>
-					</nav>
-				</div>
+				<ol id="wiki-results" hidden></ol>
+				<article id="wiki-article" aria-label="Wiki article" tabindex="-1" hidden></article>
+				<p class="wiki-credit">Article text by NetHackWiki contributors. The reader reformats articles for this page. <a href="https://nethackwiki.com/wiki/NetHackWiki:Copyrights" target="_blank" rel="noopener">Licenses and copyright</a></p>
+				<a class="terminal-jump" href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>
 			</section>
 			<footer>
 				<p>NetHack 5.0 by the NetHack DevTeam. Browser port by Guillaume Brunerie and contributors.</p>
