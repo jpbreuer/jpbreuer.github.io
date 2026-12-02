@@ -490,13 +490,19 @@
 
     keyDown: function(e) {
       e = e || window.event;
+      if ((e.which === 38 || e.which === 40) && Engine.activeModule?.keyDown) {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+            $(e.target).closest('.site-header, .site-footer, input, textarea, select, [contenteditable]').length) {
+          return;
+        }
+        e.preventDefault();
+      }
       if(!Engine.keyPressed && !Engine.keyLock) {
         Engine.pressed = true;
         if(Engine.activeModule.keyDown) {
           Engine.activeModule.keyDown(e);
         }
       }
-      return jQuery.inArray(e.keycode, [37,38,39,40]) < 0;
     },
 
     keyUp: function(e) {
