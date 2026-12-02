@@ -4,7 +4,7 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="theme-color" content="#171512">
-		<meta name="description" content="Play NetHack 5.0 with a keyboard-first terminal, the NetHackathon companion, and a searchable NetHack Wiki reader.">
+		<meta name="description" content="Play NetHack 5.0 with a keyboard-first terminal, run notes, price identification, Sokoban puzzles, and a searchable NetHack Wiki reader.">
 		<title>Play NetHack</title>
 		<link rel="icon" type="image/webp" href="./play/favicon.webp">
 		<link rel="stylesheet" href="./play/assets/index-o_ILFqPX.css">
@@ -15,6 +15,8 @@
 		<script type="module" src="./play/assets/index-DsvoyYqk.js"></script>
 		<script type="module" src="./companions.js"></script>
 		<script type="module" src="./run-tools.js"></script>
+		<script type="module" src="./price-id.js"></script>
+		<script type="module" src="./sokoban.js"></script>
 		<script type="module" src="./wiki.js"></script>
 	</head>
 	<body>
@@ -42,7 +44,10 @@
 					<div class="companion-navigation">
 						<div id="companion-tabs" role="tablist" aria-label="Game companions" hidden>
 							<button id="cheat-sheet-tab" type="button" role="tab" aria-controls="cheat-sheet" aria-selected="true">Cheat sheet</button>
-							<button id="run-tools-tab" type="button" role="tab" aria-controls="run-tools" aria-selected="false" tabindex="-1">NetHackathon</button>
+							<button id="intrinsics-tab" type="button" role="tab" aria-controls="intrinsics" aria-selected="false" tabindex="-1">Intrinsics</button>
+							<button id="run-notes-tab" type="button" role="tab" aria-controls="run-notes" aria-selected="false" tabindex="-1">Notes</button>
+							<button id="price-id-tab" type="button" role="tab" aria-controls="price-id" aria-selected="false" tabindex="-1">Price ID</button>
+							<button id="sokoban-tab" type="button" role="tab" aria-controls="sokoban" aria-selected="false" tabindex="-1">Sokoban</button>
 						</div>
 						<a class="companion-wiki" href="#wiki-reference">Wiki <span aria-hidden="true">↓</span></a>
 					</div>
@@ -84,54 +89,107 @@
 							<div><dt><kbd>S</kbd></dt><dd>Save and exit (Shift + s)</dd></div>
 						</dl>
 					</section>
-					<section id="run-tools" class="companion-panel" role="tabpanel" aria-labelledby="run-tools-tab" tabindex="0">
-						<header class="reference-header">
-							<h2>NetHackathon #annotate</h2>
-							<a href="https://nethackathon.org/annotate/" target="_blank" rel="noopener" aria-label="Open NetHackathon in a new tab">Open on NetHackathon <span aria-hidden="true">↗</span></a>
+					<section id="intrinsics" class="companion-panel" role="tabpanel" aria-labelledby="intrinsics-tab" tabindex="0">
+						<header class="tool-header">
+							<h2>Character tracker</h2>
+							<p class="tool-status" data-run-status role="status"></p>
 						</header>
-						<iframe class="annotate-frame" src="https://nethackathon.org/annotate/" title="NetHackathon #annotate companion" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
-						<details class="local-run-tools">
-							<summary>Local notes and tracker</summary>
-							<p id="run-tools-status" role="status"></p>
-							<div class="run-panels">
-								<section class="run-panel notes-panel" aria-labelledby="run-notes-heading">
-									<h3 id="run-notes-heading"><label for="run-notes">Run notes</label></h3>
-									<p>Keep track of stairs, shops, stashes, and places to revisit.</p>
-									<textarea id="run-notes" data-run-field="notes" rows="7" placeholder="Level 3: locked shop. Spare food by the upstairs."></textarea>
-									<p class="run-tip">In the game, <kbd>#annotate</kbd> labels your current dungeon level. <kbd>#overview</kbd> shows those labels.</p>
-								</section>
-								<section class="run-panel" aria-labelledby="tracker-heading">
-									<h3 id="tracker-heading">Character tracker</h3>
-									<p>Check off traits as you discover them. Use <kbd>Ctrl</kbd> + <kbd>x</kbd> in the game to see your attributes.</p>
-									<fieldset class="intrinsics">
-										<legend>Intrinsics</legend>
-										<div class="intrinsic-list">
-											<label><input type="checkbox" data-run-field="fire-resistance"> Fire resistance</label>
-											<label><input type="checkbox" data-run-field="cold-resistance"> Cold resistance</label>
-											<label><input type="checkbox" data-run-field="shock-resistance"> Shock resistance</label>
-											<label><input type="checkbox" data-run-field="sleep-resistance"> Sleep resistance</label>
-											<label><input type="checkbox" data-run-field="poison-resistance"> Poison resistance</label>
-											<label><input type="checkbox" data-run-field="disintegration-resistance"> Disintegration resistance</label>
-											<label><input type="checkbox" data-run-field="see-invisible"> See invisible</label>
-											<label><input type="checkbox" data-run-field="telepathy"> Telepathy</label>
-											<label><input type="checkbox" data-run-field="speed"> Speed</label>
-											<label><input type="checkbox" data-run-field="stealth"> Stealth</label>
-											<label><input type="checkbox" data-run-field="searching"> Searching</label>
-											<label><input type="checkbox" data-run-field="warning"> Warning</label>
-											<label><input type="checkbox" data-run-field="teleport-control"> Teleport control</label>
-										</div>
-									</fieldset>
-									<div class="tracker-values">
-										<label for="run-protection">Protection bonus</label>
-										<input id="run-protection" type="number" min="0" step="1" inputmode="numeric" data-run-field="protection">
-										<label for="run-prayer">Last prayer turn</label>
-										<input id="run-prayer" type="number" min="0" step="1" inputmode="numeric" data-run-field="last-prayer">
-									</div>
-								</section>
+						<p>Check off traits as you discover them. Use <kbd>Ctrl</kbd> + <kbd>x</kbd> in the game to see your attributes.</p>
+						<fieldset class="intrinsics">
+							<legend>Resistances and abilities</legend>
+							<div class="intrinsic-list">
+								<label><input type="checkbox" data-run-field="fire-resistance"> Fire resistance</label>
+								<label><input type="checkbox" data-run-field="cold-resistance"> Cold resistance</label>
+								<label><input type="checkbox" data-run-field="shock-resistance"> Shock resistance</label>
+								<label><input type="checkbox" data-run-field="sleep-resistance"> Sleep resistance</label>
+								<label><input type="checkbox" data-run-field="poison-resistance"> Poison resistance</label>
+								<label><input type="checkbox" data-run-field="disintegration-resistance"> Disintegration resistance</label>
+								<label><input type="checkbox" data-run-field="see-invisible"> See invisible</label>
+								<label><input type="checkbox" data-run-field="telepathy"> Telepathy</label>
+								<label><input type="checkbox" data-run-field="speed"> Speed</label>
+								<label><input type="checkbox" data-run-field="stealth"> Stealth</label>
+								<label><input type="checkbox" data-run-field="searching"> Searching</label>
+								<label><input type="checkbox" data-run-field="warning"> Warning</label>
+								<label><input type="checkbox" data-run-field="teleport-control"> Teleport control</label>
 							</div>
-						</details>
-						<a class="terminal-jump" href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>
+						</fieldset>
+						<div class="tracker-values">
+							<label for="run-protection">Protection bonus</label>
+							<input id="run-protection" type="number" min="0" step="1" inputmode="numeric" data-run-field="protection">
+							<label for="run-prayer">Last prayer turn</label>
+							<input id="run-prayer" type="number" min="0" step="1" inputmode="numeric" data-run-field="last-prayer">
+						</div>
 					</section>
+					<section id="run-notes" class="companion-panel" role="tabpanel" aria-labelledby="run-notes-tab" tabindex="0">
+						<header class="tool-header">
+							<h2><label for="run-notes-text">Run notes</label></h2>
+							<p class="tool-status" data-run-status role="status"></p>
+						</header>
+						<textarea id="run-notes-text" class="run-notes-text" data-run-field="notes" rows="8" placeholder="Record stairs, shops, stashes, and places to revisit."></textarea>
+						<p class="tool-hint">In the game, <kbd>#annotate</kbd> labels your current dungeon level. <kbd>#overview</kbd> shows those labels.</p>
+						<details id="legacy-annotate" class="legacy-annotate">
+							<summary>Notes from the earlier NetHackathon embed</summary>
+							<p class="tool-hint">Open the old Notes tab and copy anything you want to keep into the notebook above.</p>
+							<iframe class="legacy-frame" data-src="https://nethackathon.org/annotate/" title="Earlier NetHackathon companion" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+						</details>
+					</section>
+					<section id="price-id" class="companion-panel" role="tabpanel" aria-labelledby="price-id-tab" tabindex="0">
+						<header class="tool-header"><h2>Shop price identification</h2></header>
+						<p>Enter the shopkeeper’s asking price for one unidentified item.</p>
+						<form id="price-id-form" class="price-form">
+							<div class="tool-fields">
+								<label class="tool-field tool-field-wide">Item type
+									<select name="category">
+										<option value="scroll">Scroll</option>
+										<option value="potion">Potion</option>
+										<option value="ring">Ring</option>
+										<option value="wand">Wand</option>
+										<option value="spellbook">Spellbook</option>
+										<option value="amulet">Amulet</option>
+									</select>
+								</label>
+								<label class="tool-field">Asking price per item
+									<input type="number" name="price" min="1" step="1" required inputmode="numeric">
+								</label>
+								<label class="tool-field">Charisma
+									<input type="number" name="charisma" min="3" max="25" step="1" value="10" required inputmode="numeric">
+								</label>
+							</div>
+							<div class="price-options">
+								<label><input type="checkbox" name="sucker" aria-describedby="price-markup-help"> Extra customer markup</label>
+								<p class="tool-hint" id="price-markup-help">For a Tourist below experience level 15, a visible shirt, or a dunce cap.</p>
+								<label><input type="checkbox" name="angry"> Angry shopkeeper</label>
+							</div>
+							<button class="tool-button" type="submit">Find matches</button>
+						</form>
+						<p id="price-id-status" class="tool-status" role="status"></p>
+						<ul id="price-id-results" class="price-results" hidden></ul>
+						<p class="tool-hint">For ordinary shop stock. Exhausted wands, unique items, and items already on the bill can have different prices. <a href="./licenses/">NetHack 5.0 source and license</a></p>
+					</section>
+					<section id="sokoban" class="companion-panel" role="tabpanel" aria-labelledby="sokoban-tab" tabindex="0">
+						<header class="tool-header"><h2>Sokoban practice</h2></header>
+						<p id="sokoban-help">Push every crate onto a marked goal. Focus the board to use arrow keys or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd>.</p>
+						<label class="tool-field sokoban-level" for="sokoban-level">Puzzle
+							<select id="sokoban-level"></select>
+						</label>
+						<div id="sokoban-board" class="sokoban-board" role="group" tabindex="0" aria-label="Sokoban board" aria-describedby="sokoban-help sokoban-status"></div>
+						<p id="sokoban-status" class="tool-status" role="status"></p>
+						<div class="sokoban-controls">
+							<div class="sokoban-directions" role="group" aria-label="Move">
+								<button class="tool-button" type="button" data-sokoban-move="up" aria-label="Move up">↑</button>
+								<button class="tool-button" type="button" data-sokoban-move="left" aria-label="Move left">←</button>
+								<button class="tool-button" type="button" data-sokoban-move="down" aria-label="Move down">↓</button>
+								<button class="tool-button" type="button" data-sokoban-move="right" aria-label="Move right">→</button>
+							</div>
+							<div class="sokoban-actions">
+								<button class="tool-button" id="sokoban-undo" type="button">Undo</button>
+								<button class="tool-button" id="sokoban-restart" type="button">Restart</button>
+							</div>
+						</div>
+					</section>
+					<div class="companion-footer">
+						<a class="terminal-jump" href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>
+					</div>
 				</aside>
 			</div>
 			<section id="wiki-reference" class="reference-card" aria-labelledby="wiki-heading" tabindex="-1">

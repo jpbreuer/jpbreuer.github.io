@@ -32,7 +32,7 @@ a:focus-visible,
 button:focus-visible,
 .reference-card :is(input, textarea, article):focus-visible,
 .companion-panel:focus-visible,
-.companion-panel :is(input, textarea, summary, iframe):focus-visible {
+.companion-panel :is(input, select, textarea, summary, iframe, .sokoban-board):focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 3px;
 }
@@ -125,32 +125,38 @@ footer {
 
 .companion-navigation {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: stretch;
-	justify-content: space-between;
 	border-bottom: 1px solid var(--border);
 }
 
 #companion-tabs:not([hidden]) {
 	display: flex;
-	flex-wrap: wrap;
+	flex: 1 1 auto;
 	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: thin;
 }
 
 #companion-tabs button,
 .companion-wiki {
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: 0.35rem;
 	min-height: 2.75rem;
-	padding: 0.45rem clamp(0.5rem, 1.5vw, 0.95rem);
+	padding: 0.45rem 0.325rem;
 	border: 0;
 	border-bottom: 2px solid transparent;
 	background: transparent;
 	color: var(--muted);
 	font: 650 0.875rem/1.3 system-ui, sans-serif;
 	text-decoration: none;
+	white-space: nowrap;
 	cursor: pointer;
+}
+
+#companion-tabs button {
+	flex: 1 0 auto;
 }
 
 #companion-tabs button[aria-selected="true"],
@@ -169,7 +175,9 @@ footer {
 }
 
 .companion-wiki {
+	flex: none;
 	margin-inline-start: auto;
+	border-inline-start: 1px solid var(--border);
 	color: var(--accent);
 }
 
@@ -181,6 +189,10 @@ footer {
 .companion-panel {
 	min-width: 0;
 	padding: clamp(0.75rem, 1.5vw, 1rem);
+}
+
+.companion-footer {
+	padding: 0 1rem 0.5rem;
 }
 
 footer a {
@@ -225,8 +237,7 @@ footer a {
 	font-size: 0.875rem;
 }
 
-.cheat-sheet kbd,
-.run-panel kbd {
+.companion-panel kbd {
 	color: var(--accent);
 	font-family: ui-monospace, Menlo, Consolas, monospace;
 	font-weight: 650;
@@ -291,29 +302,9 @@ footer a {
 }
 
 .reference-header h2,
-.run-panel h3 {
+.tool-header h2 {
 	margin: 0;
 	font: 400 1.6rem/1.15 Georgia, serif;
-}
-
-.annotate-frame {
-	display: block;
-	width: 100%;
-	height: clamp(28rem, calc(100svh - 12rem), 46rem);
-	border: 1px solid var(--border);
-	border-radius: 0.35rem;
-	background: var(--background);
-}
-
-.local-run-tools {
-	margin-top: 0.8rem;
-}
-
-.local-run-tools summary {
-	width: fit-content;
-	color: var(--accent);
-	cursor: pointer;
-	font-size: 0.9rem;
 }
 
 .terminal-jump {
@@ -324,44 +315,38 @@ footer a {
 	margin-top: 0.3rem;
 }
 
-#run-tools-status:not(:empty) {
-	margin: 0.35rem 0;
-}
-
-#run-tools-status,
-.run-panel p,
+.tool-status,
+.tool-hint,
 #wiki-status,
 .wiki-credit {
 	color: var(--muted);
 	font-size: 0.875rem;
 }
 
-.run-panels {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-	gap: 1rem;
-}
-
-.run-panel {
-	min-width: 0;
-	padding: 1rem;
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 0.5rem;
-}
-
-.run-panel h3 {
-	margin-bottom: 0.45rem;
-	font-size: 1.25rem;
-}
-
-.notes-panel {
+.tool-header {
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0.25rem 0.85rem;
+	margin-bottom: 0.55rem;
 }
 
-.notes-panel textarea,
-.tracker-values input {
+.tool-header h2 {
+	font-size: 1.45rem;
+}
+
+.price-form,
+.sokoban-level,
+#price-id-status:not(:empty),
+.legacy-annotate {
+	margin-top: 0.75rem;
+}
+
+.run-notes-text,
+.tracker-values input,
+.tool-field :is(input, select),
+.tool-button {
 	background: var(--background);
 	color: var(--text);
 	border: 1px solid #7b6854;
@@ -369,17 +354,33 @@ footer a {
 	font: inherit;
 }
 
-.notes-panel textarea {
-	flex: 1;
+.run-notes-text {
+	display: block;
 	width: 100%;
 	min-height: 10rem;
-	margin: 0.75rem 0;
+	margin-bottom: 0.6rem;
 	padding: 0.65rem;
 	resize: vertical;
 }
 
-.notes-panel textarea::placeholder {
+.run-notes-text::placeholder {
 	color: var(--muted);
+}
+
+.legacy-annotate summary {
+	width: fit-content;
+	color: var(--accent);
+	cursor: pointer;
+	font-size: 0.9rem;
+}
+
+.legacy-frame {
+	display: block;
+	width: 100%;
+	height: 26rem;
+	margin-top: 0.45rem;
+	border: 1px solid var(--border);
+	border-radius: 0.35rem;
 }
 
 .intrinsics {
@@ -410,7 +411,8 @@ footer a {
 	min-height: 1.75rem;
 }
 
-.intrinsic-list input {
+.intrinsic-list input,
+.price-options input {
 	flex: none;
 	width: 1rem;
 	height: 1rem;
@@ -433,6 +435,176 @@ footer a {
 	min-height: 2rem;
 	padding: 0.2rem 0.35rem;
 	font-size: 1rem;
+}
+
+.tool-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.55rem 0.75rem;
+}
+
+.tool-field {
+	display: grid;
+	min-width: 0;
+	gap: 0.25rem;
+	font-size: 0.875rem;
+	font-weight: 650;
+}
+
+.tool-field-wide {
+	grid-column: 1 / -1;
+}
+
+.tool-field :is(input, select),
+.tool-button {
+	min-width: 0;
+	min-height: 2.5rem;
+	padding: 0.35rem 0.65rem;
+	font-weight: 400;
+}
+
+.tool-field :is(input, select) {
+	font-size: 1rem;
+}
+
+.tool-button {
+	font-size: 0.875rem;
+	color: var(--accent);
+	cursor: pointer;
+}
+
+.tool-button:not(:disabled):hover {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--background);
+}
+
+.tool-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.price-form button {
+	margin-bottom: 0.5rem;
+}
+
+.price-options {
+	display: grid;
+	margin: 0.6rem 0;
+	font-size: 0.875rem;
+}
+
+.price-options label {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-height: 1.75rem;
+}
+
+.price-options .tool-hint {
+	margin-inline-start: 1.45rem;
+}
+
+.price-results {
+	margin: 0.4rem 0 0.75rem;
+	padding: 0;
+	list-style: none;
+}
+
+.price-results li {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.15rem 0.5rem;
+	padding: 0.4rem 0;
+	border-bottom: 1px solid var(--border);
+}
+
+.price-results span {
+	color: var(--muted);
+	font-size: 0.875rem;
+}
+
+.sokoban-level {
+	max-width: 18rem;
+}
+
+.sokoban-board {
+	display: grid;
+	grid-template-columns: repeat(var(--sokoban-columns, 1), minmax(0, 1fr));
+	width: min(100%, 25rem);
+	gap: 2px;
+	margin-block: 0.75rem 0.45rem;
+	padding: 0.35rem;
+	border: 1px solid var(--border);
+	border-radius: 0.35rem;
+	background: var(--background);
+}
+
+.sokoban-tile {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	border-radius: 0.15rem;
+	background: #30271f;
+	font: 700 clamp(0.8rem, 3.5vw, 1.25rem)/1 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.sokoban-tile.is-wall {
+	background: #69533f;
+	color: transparent;
+}
+
+.sokoban-tile.is-goal {
+	box-shadow: inset 0 0 0 1px var(--accent);
+	color: var(--accent);
+}
+
+.sokoban-tile.is-box {
+	background: #d0934f;
+	color: #34220d;
+}
+
+.sokoban-tile.is-box.is-goal {
+	background: #9db788;
+	color: #1d2b17;
+}
+
+.sokoban-tile.is-player {
+	background: #f0dfc5;
+	color: #24190f;
+}
+
+.sokoban-controls,
+.sokoban-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.sokoban-controls {
+	justify-content: space-between;
+	max-width: 25rem;
+	margin-top: 0.55rem;
+}
+
+.sokoban-directions {
+	display: grid;
+	grid-template-columns: repeat(3, 2.75rem);
+	gap: 0.2rem;
+}
+
+.sokoban-directions [data-sokoban-move="up"] {
+	grid-column: 2;
+}
+
+.sokoban-directions [data-sokoban-move="left"] {
+	grid-column: 1;
+}
+
+.sokoban-directions button {
+	min-height: 2.75rem;
 }
 
 .wiki-search {

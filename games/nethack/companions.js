@@ -8,6 +8,14 @@ if (tablist) {
 	}));
 
 	if (tabs.length && tabs.every(({ panel }) => panel)) {
+		function keepTabVisible(button) {
+			const left = tablist.getBoundingClientRect().left + tablist.clientLeft;
+			const right = left + tablist.clientWidth;
+			const tab = button.getBoundingClientRect();
+			if (tab.left < left) tablist.scrollLeft += tab.left - left;
+			else if (tab.right > right) tablist.scrollLeft += tab.right - right;
+		}
+
 		function select(tab) {
 			for (const entry of tabs) {
 				const selected = entry === tab;
@@ -15,6 +23,7 @@ if (tablist) {
 				entry.button.tabIndex = selected ? 0 : -1;
 				entry.panel.hidden = !selected;
 			}
+			keepTabVisible(tab.button);
 		}
 
 		function activate(tab) {
@@ -25,7 +34,8 @@ if (tablist) {
 		}
 
 		function tabForHash() {
-			return tabs.find(({ panel }) => location.hash === `#${panel.id}`);
+			const hash = location.hash === '#run-tools' ? '#intrinsics' : location.hash;
+			return tabs.find(({ panel }) => hash === `#${panel.id}`);
 		}
 
 		function revealLink(tab) {
@@ -65,8 +75,14 @@ if (tablist) {
 		});
 
 		const linkedTab = tabForHash();
-		select(linkedTab ?? tabs.find(({ button }) => button.getAttribute('aria-selected') === 'true') ?? tabs[0]);
 		tablist.hidden = false;
+		select(linkedTab ?? tabs.find(({ button }) => button.getAttribute('aria-selected') === 'true') ?? tabs[0]);
 		if (linkedTab) revealLink(linkedTab);
+		if (typeof ResizeObserver === 'function') {
+			new ResizeObserver(() => {
+				const selected = tablist.querySelector('[aria-selected="true"]');
+				if (selected) keepTabVisible(selected);
+			}).observe(tablist);
+		}
 	}
 }

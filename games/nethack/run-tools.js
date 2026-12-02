@@ -1,7 +1,10 @@
-const tools = document.getElementById('run-tools');
+const tools = document.getElementById('companions');
 
 if (tools) {
-	const status = tools.querySelector('#run-tools-status');
+	const statuses = Array.from(tools.querySelectorAll('[data-run-status]'), (element) => ({
+		element,
+		panel: element.closest('[role="tabpanel"]'),
+	})).filter(({ panel }) => panel);
 	const prefix = 'jpbreuer.nethack.run-tools.v1.';
 	const fields = new Map();
 	const unsaved = new Set();
@@ -16,14 +19,14 @@ if (tools) {
 	}
 
 	function updateStatus() {
-		let message = 'Saved in this browser.';
-		if (readDenied || unsaved.size) {
-			message = 'Browser storage is unavailable. Keep this page open to keep your unsaved edits.';
-		} else if (invalidNumbers.size) {
-			message = 'Enter a valid number to save it.';
-		}
-		if (status && status.textContent !== message) {
-			status.textContent = message;
+		for (const { element, panel } of statuses) {
+			let message = 'Saved in this browser.';
+			if (readDenied || [...unsaved].some((field) => panel.contains(field))) {
+				message = 'Browser storage is unavailable. Keep this page open to keep your unsaved edits.';
+			} else if ([...invalidNumbers].some((field) => panel.contains(field))) {
+				message = 'Enter a valid number to save it.';
+			}
+			if (element.textContent !== message) element.textContent = message;
 		}
 	}
 
@@ -81,6 +84,16 @@ if (tools) {
 		});
 	}
 	updateStatus();
+
+	const legacy = tools.querySelector('#legacy-annotate');
+	const legacyFrame = legacy?.querySelector('iframe[data-src]');
+	if (legacyFrame) {
+		const loadLegacyNotes = () => {
+			if (legacy.open && !legacyFrame.hasAttribute('src')) legacyFrame.src = legacyFrame.dataset.src;
+		};
+		legacy.addEventListener('toggle', loadLegacyNotes);
+		loadLegacyNotes();
+	}
 
 	window.addEventListener('storage', (event) => {
 		if (!storage || event.storageArea !== storage) return;
