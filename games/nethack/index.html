@@ -13,6 +13,7 @@
 		<link rel="modulepreload" href="./play/assets/chunk-react-dom-Bai5tA7H.js">
 		<link rel="modulepreload" href="./play/assets/chunk-emscripten-DRCl1Ylk.js">
 		<script type="module" src="./play/assets/index-DsvoyYqk.js"></script>
+		<script type="module" src="./companions.js"></script>
 		<script type="module" src="./run-tools.js"></script>
 		<script type="module" src="./wiki.js"></script>
 	</head>
@@ -32,102 +33,108 @@
 							<span class="keyboard-desktop">Click the terminal or tab to it to use your keyboard.</span>
 							<span class="keyboard-touch">Connect a keyboard, then tap the terminal to play.</span>
 						</p>
-						<div class="player-links">
-							<a class="guide-jump" href="#cheat-sheet">Cheat sheet <span aria-hidden="true">↓</span></a>
-							<a href="#run-tools">Run tools <span aria-hidden="true">↓</span></a>
-						</div>
+						<a class="guide-jump" href="#companions">Companions <span aria-hidden="true">↓</span></a>
 					</div>
 					<div id="root"><p role="status">Loading NetHack…</p></div>
 					<noscript><p>Enable JavaScript to play NetHack.</p></noscript>
 				</section>
-				<aside class="cheat-sheet" aria-labelledby="cheat-sheet">
-					<h2 id="cheat-sheet">Cheat sheet</h2>
-					<p>Press <kbd>y</kbd> twice to start with a random character. Press <kbd>Space</kbd> to dismiss the intro screens.</p>
-					<h3>Movement</h3>
-					<table class="directions" aria-label="Movement keys">
-						<tbody>
-							<tr>
-								<td aria-label="y, northwest"><kbd>y</kbd> ↖</td>
-								<td aria-label="k, north"><kbd>k</kbd> ↑</td>
-								<td aria-label="u, northeast"><kbd>u</kbd> ↗</td>
+				<aside id="companions" class="companion-card" aria-label="Game companions">
+					<div class="companion-navigation">
+						<div id="companion-tabs" role="tablist" aria-label="Game companions" hidden>
+							<button id="cheat-sheet-tab" type="button" role="tab" aria-controls="cheat-sheet" aria-selected="true">Cheat sheet</button>
+							<button id="run-tools-tab" type="button" role="tab" aria-controls="run-tools" aria-selected="false" tabindex="-1">NetHackathon</button>
+						</div>
+						<a class="companion-wiki" href="#wiki-reference">Wiki <span aria-hidden="true">↓</span></a>
+					</div>
+					<section id="cheat-sheet" class="companion-panel cheat-sheet" role="tabpanel" aria-labelledby="cheat-sheet-tab" tabindex="0">
+						<h2>Cheat sheet</h2>
+						<p>Press <kbd>y</kbd> twice to start with a random character. Press <kbd>Space</kbd> to dismiss the intro screens.</p>
+						<h3>Movement</h3>
+						<table class="directions" aria-label="Movement keys">
+							<tbody>
+								<tr>
+									<td aria-label="y, northwest"><kbd>y</kbd> ↖</td>
+									<td aria-label="k, north"><kbd>k</kbd> ↑</td>
+									<td aria-label="u, northeast"><kbd>u</kbd> ↗</td>
+									</tr>
+								<tr>
+									<td aria-label="h, west"><kbd>h</kbd> ←</td>
+									<td aria-label="period, wait"><kbd>.</kbd> wait</td>
+									<td aria-label="l, east"><kbd>l</kbd> →</td>
 								</tr>
-							<tr>
-								<td aria-label="h, west"><kbd>h</kbd> ←</td>
-								<td aria-label="period, wait"><kbd>.</kbd> wait</td>
-								<td aria-label="l, east"><kbd>l</kbd> →</td>
-							</tr>
-							<tr>
-								<td aria-label="b, southwest"><kbd>b</kbd> ↙</td>
-								<td aria-label="j, south"><kbd>j</kbd> ↓</td>
-								<td aria-label="n, southeast"><kbd>n</kbd> ↘</td>
-							</tr>
-						</tbody>
-					</table>
-					<p>Arrow keys also move north, south, east and west.</p>
-					<h3>Common commands</h3>
-					<dl class="commands">
-						<div><dt><kbd>i</kbd></dt><dd>Inventory</dd></div>
-						<div><dt><kbd>s</kbd></dt><dd>Search</dd></div>
-						<div><dt><kbd>,</kbd></dt><dd>Pick up</dd></div>
-						<div><dt><kbd>o</kbd></dt><dd>Open a door</dd></div>
-						<div><dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Up or down stairs</dd></div>
-						<div><dt><kbd>Space</kbd></dt><dd>Continue through messages</dd></div>
-						<div><dt><kbd>Esc</kbd></dt><dd>Cancel or close a menu</dd></div>
-						<div><dt><kbd>?</kbd></dt><dd>In-game help</dd></div>
-						<div><dt><kbd>#</kbd></dt><dd>Type an extended command</dd></div>
-						<div><dt><kbd>S</kbd></dt><dd>Save and exit (Shift + s)</dd></div>
-					</dl>
+								<tr>
+									<td aria-label="b, southwest"><kbd>b</kbd> ↙</td>
+									<td aria-label="j, south"><kbd>j</kbd> ↓</td>
+									<td aria-label="n, southeast"><kbd>n</kbd> ↘</td>
+								</tr>
+							</tbody>
+						</table>
+						<p>Arrow keys also move north, south, east and west.</p>
+						<h3>Common commands</h3>
+						<dl class="commands">
+							<div><dt><kbd>i</kbd></dt><dd>Inventory</dd></div>
+							<div><dt><kbd>s</kbd></dt><dd>Search</dd></div>
+							<div><dt><kbd>,</kbd></dt><dd>Pick up</dd></div>
+							<div><dt><kbd>o</kbd></dt><dd>Open a door</dd></div>
+							<div><dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Up or down stairs</dd></div>
+							<div><dt><kbd>Space</kbd></dt><dd>Continue through messages</dd></div>
+							<div><dt><kbd>Esc</kbd></dt><dd>Cancel or close a menu</dd></div>
+							<div><dt><kbd>?</kbd></dt><dd>In-game help</dd></div>
+							<div><dt><kbd>#</kbd></dt><dd>Type an extended command</dd></div>
+							<div><dt><kbd>S</kbd></dt><dd>Save and exit (Shift + s)</dd></div>
+						</dl>
+					</section>
+					<section id="run-tools" class="companion-panel" role="tabpanel" aria-labelledby="run-tools-tab" tabindex="0">
+						<header class="reference-header">
+							<h2>NetHackathon #annotate</h2>
+							<a href="https://nethackathon.org/annotate/" target="_blank" rel="noopener" aria-label="Open NetHackathon in a new tab">Open on NetHackathon <span aria-hidden="true">↗</span></a>
+						</header>
+						<iframe class="annotate-frame" src="https://nethackathon.org/annotate/" title="NetHackathon #annotate companion" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+						<details class="local-run-tools">
+							<summary>Local notes and tracker</summary>
+							<p id="run-tools-status" role="status"></p>
+							<div class="run-panels">
+								<section class="run-panel notes-panel" aria-labelledby="run-notes-heading">
+									<h3 id="run-notes-heading"><label for="run-notes">Run notes</label></h3>
+									<p>Keep track of stairs, shops, stashes, and places to revisit.</p>
+									<textarea id="run-notes" data-run-field="notes" rows="7" placeholder="Level 3: locked shop. Spare food by the upstairs."></textarea>
+									<p class="run-tip">In the game, <kbd>#annotate</kbd> labels your current dungeon level. <kbd>#overview</kbd> shows those labels.</p>
+								</section>
+								<section class="run-panel" aria-labelledby="tracker-heading">
+									<h3 id="tracker-heading">Character tracker</h3>
+									<p>Check off traits as you discover them. Use <kbd>Ctrl</kbd> + <kbd>x</kbd> in the game to see your attributes.</p>
+									<fieldset class="intrinsics">
+										<legend>Intrinsics</legend>
+										<div class="intrinsic-list">
+											<label><input type="checkbox" data-run-field="fire-resistance"> Fire resistance</label>
+											<label><input type="checkbox" data-run-field="cold-resistance"> Cold resistance</label>
+											<label><input type="checkbox" data-run-field="shock-resistance"> Shock resistance</label>
+											<label><input type="checkbox" data-run-field="sleep-resistance"> Sleep resistance</label>
+											<label><input type="checkbox" data-run-field="poison-resistance"> Poison resistance</label>
+											<label><input type="checkbox" data-run-field="disintegration-resistance"> Disintegration resistance</label>
+											<label><input type="checkbox" data-run-field="see-invisible"> See invisible</label>
+											<label><input type="checkbox" data-run-field="telepathy"> Telepathy</label>
+											<label><input type="checkbox" data-run-field="speed"> Speed</label>
+											<label><input type="checkbox" data-run-field="stealth"> Stealth</label>
+											<label><input type="checkbox" data-run-field="searching"> Searching</label>
+											<label><input type="checkbox" data-run-field="warning"> Warning</label>
+											<label><input type="checkbox" data-run-field="teleport-control"> Teleport control</label>
+										</div>
+									</fieldset>
+									<div class="tracker-values">
+										<label for="run-protection">Protection bonus</label>
+										<input id="run-protection" type="number" min="0" step="1" inputmode="numeric" data-run-field="protection">
+										<label for="run-prayer">Last prayer turn</label>
+										<input id="run-prayer" type="number" min="0" step="1" inputmode="numeric" data-run-field="last-prayer">
+									</div>
+								</section>
+							</div>
+						</details>
+						<a class="terminal-jump" href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>
+					</section>
 				</aside>
 			</div>
-			<section id="run-tools" class="reference-card" aria-labelledby="run-tools-heading">
-				<header class="reference-header">
-					<h2 id="run-tools-heading">NetHackathon #annotate</h2>
-					<a href="https://nethackathon.org/annotate/" target="_blank" rel="noopener" aria-label="Open NetHackathon in a new tab">Open on NetHackathon <span aria-hidden="true">↗</span></a>
-				</header>
-				<iframe class="annotate-frame" src="https://nethackathon.org/annotate/" title="NetHackathon #annotate companion" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
-				<details class="local-run-tools">
-					<summary>Local notes and tracker</summary>
-					<p id="run-tools-status" role="status"></p>
-					<div class="run-panels">
-						<section class="run-panel notes-panel" aria-labelledby="run-notes-heading">
-							<h3 id="run-notes-heading"><label for="run-notes">Run notes</label></h3>
-							<p>Keep track of stairs, shops, stashes, and places to revisit.</p>
-							<textarea id="run-notes" data-run-field="notes" rows="7" placeholder="Level 3: locked shop. Spare food by the upstairs."></textarea>
-							<p class="run-tip">In the game, <kbd>#annotate</kbd> labels your current dungeon level. <kbd>#overview</kbd> shows those labels.</p>
-						</section>
-						<section class="run-panel" aria-labelledby="tracker-heading">
-							<h3 id="tracker-heading">Character tracker</h3>
-							<p>Check off traits as you discover them. Use <kbd>Ctrl</kbd> + <kbd>x</kbd> in the game to see your attributes.</p>
-							<fieldset class="intrinsics">
-								<legend>Intrinsics</legend>
-								<div class="intrinsic-list">
-									<label><input type="checkbox" data-run-field="fire-resistance"> Fire resistance</label>
-									<label><input type="checkbox" data-run-field="cold-resistance"> Cold resistance</label>
-									<label><input type="checkbox" data-run-field="shock-resistance"> Shock resistance</label>
-									<label><input type="checkbox" data-run-field="sleep-resistance"> Sleep resistance</label>
-									<label><input type="checkbox" data-run-field="poison-resistance"> Poison resistance</label>
-									<label><input type="checkbox" data-run-field="disintegration-resistance"> Disintegration resistance</label>
-									<label><input type="checkbox" data-run-field="see-invisible"> See invisible</label>
-									<label><input type="checkbox" data-run-field="telepathy"> Telepathy</label>
-									<label><input type="checkbox" data-run-field="speed"> Speed</label>
-									<label><input type="checkbox" data-run-field="stealth"> Stealth</label>
-									<label><input type="checkbox" data-run-field="searching"> Searching</label>
-									<label><input type="checkbox" data-run-field="warning"> Warning</label>
-									<label><input type="checkbox" data-run-field="teleport-control"> Teleport control</label>
-								</div>
-							</fieldset>
-							<div class="tracker-values">
-								<label for="run-protection">Protection bonus</label>
-								<input id="run-protection" type="number" min="0" step="1" inputmode="numeric" data-run-field="protection">
-								<label for="run-prayer">Last prayer turn</label>
-								<input id="run-prayer" type="number" min="0" step="1" inputmode="numeric" data-run-field="last-prayer">
-							</div>
-						</section>
-					</div>
-				</details>
-				<a class="terminal-jump" href="#nethack-terminal"><span aria-hidden="true">↑</span> Back to terminal</a>
-			</section>
-			<section id="wiki-reference" class="reference-card" aria-labelledby="wiki-heading">
+			<section id="wiki-reference" class="reference-card" aria-labelledby="wiki-heading" tabindex="-1">
 				<header class="reference-header">
 					<h2 id="wiki-heading">NetHack Wiki</h2>
 					<a href="https://nethackwiki.com/" target="_blank" rel="noopener" aria-label="Open NetHack Wiki in a new tab">Open on NetHackWiki <span aria-hidden="true">↗</span></a>
