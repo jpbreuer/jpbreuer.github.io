@@ -488,11 +488,17 @@
     tabNavigation: true,
     restoreNavigation: false,
 
+    usesBrowserArrow: function(e) {
+      return e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+        $(e.target).closest('.site-header, .site-footer, input, textarea, select, [contenteditable]').length > 0;
+    },
+
     keyDown: function(e) {
       e = e || window.event;
-      if ((e.which === 38 || e.which === 40) && Engine.activeModule?.keyDown) {
-        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
-            $(e.target).closest('.site-header, .site-footer, input, textarea, select, [contenteditable]').length) {
+      const horizontalArrow = e.which === 37 || e.which === 39;
+      if (e.which >= 37 && e.which <= 40 &&
+          (Engine.activeModule?.keyDown || (horizontalArrow && Engine.tabNavigation && Header.canTravel()))) {
+        if (Engine.usesBrowserArrow(e)) {
           return;
         }
         e.preventDefault();
@@ -521,7 +527,7 @@
             break;
           case 37: // Left
           case 65:
-            if (Engine.tabNavigation) {
+            if (Engine.tabNavigation && (e.which === 65 || !Engine.usesBrowserArrow(e))) {
               if (Engine.activeModule == Ship && Fabricator.tab) {
                 Engine.travelTo(Fabricator);
               }
@@ -539,7 +545,7 @@
             break;
           case 39: // Right
           case 68:
-            if (Engine.tabNavigation){
+            if (Engine.tabNavigation && (e.which === 68 || !Engine.usesBrowserArrow(e))) {
               if (Engine.activeModule == Room && Outside.tab) {
                 Engine.travelTo(Outside);
               }
