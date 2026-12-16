@@ -147,7 +147,15 @@
 +}
 --- a/lib/nethackInterface.ts
 +++ b/lib/nethackInterface.ts
-@@ -213,7 +213,7 @@
+@@ -2,6 +2,7 @@
+ // stays as close as possible to the original API.
+ 
+ import { parseConditions } from "./conditions";
++import originalDefaults from "../src/nethackrc.txt?raw";
+ import { runNethackWasm } from "./wasmBindings";
+ import { readRaces, readRoles, readGenders, readAligns } from "./player";
+ import { parseBitMask, readString } from "./common";
+@@ -213,7 +214,7 @@
  
  /** Item flags */
  
@@ -156,7 +164,7 @@
  
  const decodeItemFlags = (itemflags: number): Itemflags => itemflags;
  
-@@ -334,7 +334,7 @@
+@@ -334,7 +335,7 @@
  	} | null>;
  	displayFile: (fileContents: string, complain: boolean) => Promise<void>;
  	updateInventory: (arg: number) => Promise<void>;
@@ -165,7 +173,7 @@
  	updatePositionbar: (features: string) => void;
  
  	// C. Window Utility Routines
-@@ -506,7 +506,7 @@
+@@ -506,7 +507,7 @@
  		await i.displayFile(fileContents, !!complain);
  	},
  	updateInventory: async (arg: number) => await i.updateInventory(arg),
@@ -174,7 +182,7 @@
  	updatePositionbar: (features: string) => i.updatePositionbar(features),
  
  	// C. Window Utility Routines
-@@ -563,7 +563,7 @@
+@@ -563,7 +564,7 @@
  	): Promise<number> => {
  		const menuItems = await i.selectMenu(windowId, decodeHow(how));
  		if (!menuItems) {
@@ -183,7 +191,7 @@
  		}
  		// struct mi = anything (8) + long count (4) + unsigned itemflags (4).
  		// anything is 8 bytes because the union includes int64/uint64.
-@@ -689,12 +689,9 @@
+@@ -689,12 +690,9 @@
  
  const parseExtcmdlist = (extcmdlist: number) => {
  	const extCmdList: ExtCmd[] = [];
@@ -198,7 +206,7 @@
  		const description = readString(extcmdlist + 8) || "unknown description";
  		const flagsI = getValue(extcmdlist + 16, "i32");
  		const flags = {
-@@ -712,32 +709,22 @@
+@@ -712,32 +710,22 @@
  	return extCmdList.filter((extCmd) => extCmd.name.startsWith(prefix));
  };
  
@@ -243,21 +251,21 @@
  };
  
  /**
-@@ -797,7 +784,12 @@
+@@ -797,7 +785,12 @@
  	const shuttleOutOfSave = (nethackrcFallback: string) => {
  		copyFileIfExists("/save/.nethackrc", "/.nethackrc");
  		try {
 -			Module.FS.stat("/.nethackrc");
-+			// Only replace the exact, unedited settings shipped with the previous player.
++			// Upgrade only the two unedited configurations previously shipped by the site.
 +			const saved = Module.FS.readFile("/.nethackrc", { encoding: "utf8" });
-+			const previous = nethackrcFallback.replace("OPTIONS=!perm_invent", "OPTIONS=force_invmenu");
-+			if (saved === previous && previous !== nethackrcFallback) {
++			const previous = originalDefaults.replace("OPTIONS=force_invmenu", "OPTIONS=!perm_invent");
++			if (saved === originalDefaults || saved === previous) {
 +				Module.FS.writeFile("/.nethackrc", nethackrcFallback);
 +			}
  		} catch {
  			Module.FS.writeFile("/.nethackrc", nethackrcFallback);
  		}
-@@ -892,9 +884,6 @@
+@@ -892,9 +885,6 @@
  	}
  
  	runNethackWasm(async (name: string, ...args: unknown[]) => {
@@ -2469,6 +2477,12 @@
  		console.error("Not implemented (suspendNhwindows)");
 --- a/src/settings.ts
 +++ b/src/settings.ts
+@@ -1,4 +1,4 @@
+-import nethackrcContents from "./nethackrc.txt?raw";
++import nethackrcContents from "../.nethackrc?raw";
+ 
+ export type CustomButton = {
+ 	id: string;
 @@ -36,7 +36,7 @@
  	playerName: "Adventurer",
  	nethackrc: nethackrcContents,
@@ -2478,14 +2492,85 @@
  	gridButtons: [
  		"look", "cast", "fire",
  		"run", "drop-type", "inven",
---- a/src/nethackrc.txt
-+++ b/src/nethackrc.txt
-@@ -7,7 +7,7 @@
- OPTIONS=pile_limit:2
- OPTIONS=IBMGraphics, dark_room
- OPTIONS=disclose:+i +a nv yg -c +o
--OPTIONS=force_invmenu
+--- /dev/null
++++ b/.nethackrc
+@@ -0,0 +1,79 @@
++OPTIONS=!tutorial, toptenwin, mouse_support, !help
++
++# Gold, scrolls, potions, wands, rings, amulets and spellbooks.
++OPTIONS=autopickup,pickup_types:$?!/="+
++AUTOPICKUP_EXCEPTION=">scroll of scare monster"
++AUTOPICKUP_EXCEPTION=">.*loadstone.*"
++AUTOPICKUP_EXCEPTION=">.*glass.*"
++
++OPTIONS=color, hilite_pet, lit_corridor
++OPTIONS=standout, time, msg_window:f, boulder:0
++OPTIONS=autoquiver, autodig
++OPTIONS=!cmdassist, menucolors
++OPTIONS=pile_limit:2
++OPTIONS=IBMGraphics, dark_room
++OPTIONS=disclose:+i +a nv yg -c +o
 +OPTIONS=!perm_invent
- OPTIONS=hitpointbar
- 
- MENUCOLOR="blessed"=lightcyan
++OPTIONS=hitpointbar
++
++MENUCOLOR="blessed"=lightcyan
++MENUCOLOR=" holy"=lightcyan
++MENUCOLOR=" cursed"=orange
++MENUCOLOR="unholy"=orange
++MENUCOLOR="Yendor"=purple
++
++SYMBOLS=S_vodoor:-, S_hodoor:|, S_bars:#
++
++# Ensure changes will be shown for a few turns after they happen.
++OPTIONS=statushilites:10
++
++# Ability scores.
++OPTIONS=hilite_status:characteristics/up/green
++OPTIONS=hilite_status:characteristics/down/red
++
++# Carrying capacity
++OPTIONS=hilite_status:carrying-capacity/burdened/yellow
++OPTIONS=hilite_status:carrying-capacity/stressed/red
++OPTIONS=hilite_status:carrying-capacity/strained/red
++OPTIONS=hilite_status:carrying-capacity/overtaxed/red&inverse
++OPTIONS=hilite_status:carrying-capacity/overloaded/red&inverse
++
++# Percentage cutoffs for power.
++OPTIONS=hilite_status:power/100%/brightblue
++OPTIONS=hilite_status:power/<100%/blue
++OPTIONS=hilite_status:power/<50%/white
++OPTIONS=hilite_status:power-max/always/brightblue
++
++# Show when XL changes.
++OPTIONS=hilite_status:experience-level/up/cyan
++OPTIONS=hilite_status:experience-level/down/red
++
++# Show when AC changes.
++OPTIONS=hilite_status:armor-class/down/cyan
++OPTIONS=hilite_status:armor-class/up/red
++
++# Hunger
++OPTIONS=hilite_status:hunger/hungry/yellow
++OPTIONS=hilite_status:hunger/weak/red
++OPTIONS=hilite_status:hunger/fainting/red&inverse
++OPTIONS=hilite_status:hunger/fainted/red&inverse
++
++# Percentage cutoffs for hitpoints.
++OPTIONS=hilite_status:hitpoints/100%/brightgreen
++OPTIONS=hilite_status:hitpoints/<100%/green
++OPTIONS=hilite_status:hitpoints/<60%/yellow
++OPTIONS=hilite_status:hitpoints/<40%/red
++OPTIONS=hilite_status:hitpoints/<20%/red&inverse
++OPTIONS=hilite_status:hitpoints-max/always/brightgreen
++
++# Experience
++OPTIONS=hilite_status:experience/down/red
++
++# Troubles
++OPTIONS=hilite_status:condition/minor_troubles/yellow
++OPTIONS=hilite_status:condition/major_troubles/red&inverse
++
++# Hiding message
++MSGTYPE=hide "You swap places with .*"
++
++# End
