@@ -8,14 +8,6 @@ if (tablist) {
 	}));
 
 	if (tabs.length && tabs.every(({ panel }) => panel)) {
-		function keepTabVisible(button) {
-			const left = tablist.getBoundingClientRect().left + tablist.clientLeft;
-			const right = left + tablist.clientWidth;
-			const tab = button.getBoundingClientRect();
-			if (tab.left < left) tablist.scrollLeft += tab.left - left;
-			else if (tab.right > right) tablist.scrollLeft += tab.right - right;
-		}
-
 		function select(tab) {
 			for (const entry of tabs) {
 				const selected = entry === tab;
@@ -25,7 +17,6 @@ if (tablist) {
 			}
 			const frame = tab.panel.querySelector('iframe[data-tool-src]');
 			if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.toolSrc;
-			keepTabVisible(tab.button);
 		}
 
 		function activate(tab) {
@@ -80,11 +71,5 @@ if (tablist) {
 		tablist.hidden = false;
 		select(linkedTab ?? tabs.find(({ button }) => button.getAttribute('aria-selected') === 'true') ?? tabs[0]);
 		if (linkedTab) revealLink(linkedTab);
-		if (typeof ResizeObserver === 'function') {
-			new ResizeObserver(() => {
-				const selected = tablist.querySelector('[aria-selected="true"]');
-				if (selected) keepTabVisible(selected);
-			}).observe(tablist);
-		}
 	}
 }
