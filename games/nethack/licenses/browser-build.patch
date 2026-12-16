@@ -2790,9 +2790,9 @@
 +# End
 --- /dev/null
 +++ b/src/saveFiles.ts
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,152 @@
 +import { loadSettings } from "./settings";
-+import { parsePreferences, preferences } from "./preferences";
++import { parsePreferences, preferenceKey, preferences } from "./preferences";
 +
 +// NetHack Web uses the numeric user ID 0 followed by the local character name.
 +const player = loadSettings().playerName;
@@ -2846,24 +2846,39 @@
 +	}
 +}
 +
-+// Site format v1 for the browser build of NetHack 5.0 at 400c458.
-+// The header stores the preferences length and a checksum of both sections.
++// Both formats store the metadata length and a checksum of both sections.
++// Version 1 stored preferences alone. Version 2 also includes the run notes and traits.
 +// The last section is the original NetHack character file, unchanged.
 +const encode = (str: string) => new TextEncoder().encode(str);
-+const marker = encode("jpbreuer.com/NetHack/1/400c458\n");
++const legacyMarker = encode("jpbreuer.com/NetHack/1/400c458\n");
++const marker = encode("jpbreuer.com/NetHack/2/400c458\n");
 +const headerSize = marker.length + 4 + 32;
 +const maxBytes = 64 * 1024 * 1024;
 +const digest = async (data: Save["contents"]) =>
 +	new Uint8Array(await crypto.subtle.digest("SHA-256", data));
 +
++function runFields() {
++	const tools = document.getElementById("companions");
++	const prefix = tools?.dataset.runPrefix;
++	const notes = tools?.querySelector<HTMLTextAreaElement>("#run-notes-text");
++	const checks = tools?.querySelectorAll<HTMLInputElement>('#intrinsics input[type="checkbox"][data-run-field]');
++	if (!prefix || !notes || !checks?.length) throw new Error("Reload the page to access notes and intrinsics.");
++	return { prefix, notes, traits: new Map(Array.from(checks, field => [field.dataset.runField!, field])) };
++}
++
 +export async function downloadSave(save: Save) {
-+	const settings = encode(JSON.stringify(preferences()));
-+	const payload = new Uint8Array(settings.length + save.contents.length);
-+	payload.set(settings);
-+	payload.set(save.contents, settings.length);
++	const { notes, traits } = runFields();
++	const metadata = encode(JSON.stringify({
++		settings: preferences(),
++		notes: notes.value,
++		intrinsics: Array.from(traits.keys()).filter(name => traits.get(name)!.checked),
++	}));
++	const payload = new Uint8Array(metadata.length + save.contents.length);
++	payload.set(metadata);
++	payload.set(save.contents, metadata.length);
 +	const header = new Uint8Array(headerSize);
 +	header.set(marker);
-+	new DataView(header.buffer).setUint32(marker.length, settings.length);
++	new DataView(header.buffer).setUint32(marker.length, metadata.length);
 +	header.set(await digest(payload), marker.length + 4);
 +	const link = document.createElement("a");
 +	link.href = URL.createObjectURL(new Blob([header, payload], { type: "application/octet-stream" }));
@@ -2876,10 +2891,11 @@
 +	const invalid = new Error("Choose a .nhsave file exported by this NetHack page.");
 +	if (file.size < headerSize + 147 || file.size > headerSize + maxBytes) throw invalid;
 +	const bytes = new Uint8Array(await file.arrayBuffer());
-+	if (!marker.every((byte, i) => byte === bytes[i])) throw invalid;
++	const legacy = legacyMarker.every((byte, i) => byte === bytes[i]);
++	if (!legacy && !marker.every((byte, i) => byte === bytes[i])) throw invalid;
 +	const payload = bytes.subarray(headerSize);
 +	const size = new DataView(bytes.buffer).getUint32(marker.length);
-+	if (size > 4096 || size + 147 > payload.length
++	if ((legacy && size > 4096) || size + 147 > payload.length
 +		|| !(await digest(payload)).every((byte, i) => byte === bytes[marker.length + 4 + i])) {
 +		throw new Error("This file is incomplete or damaged. Export a fresh copy and try again.");
 +	}
@@ -2889,16 +2905,50 @@
 +	if (!encode(player + "\0").every((byte, i) => data[98 + i] === byte)) {
 +		throw new Error("This file belongs to a different NetHack player name.");
 +	}
-+	const settings = parsePreferences(new TextDecoder().decode(payload.subarray(0, size)));
-+	return { name: file.name, contents: data, settings };
++	const metadata = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(payload.subarray(0, size)));
++	const settings = parsePreferences(legacy ? metadata : metadata?.settings);
++	const changes = new Map([[preferenceKey, JSON.stringify(settings)]]);
++	if (!legacy) {
++		const { prefix, traits } = runFields();
++		const { notes, intrinsics } = metadata;
++		if (typeof notes !== "string" || !Array.isArray(intrinsics)
++			|| intrinsics.length > traits.size || new Set(intrinsics).size !== intrinsics.length
++			|| !intrinsics.every(id => traits.has(id))) throw invalid;
++		// Use only the page's known storage keys. Uncheck traits from the previous run.
++		changes.set(prefix + "notes", notes);
++		for (const id of traits.keys()) changes.set(prefix + id, intrinsics.includes(id) ? "1" : "0");
++	}
++	return { name: file.name, contents: data, changes, legacy };
++}
++
++export function importSave(file: Awaited<ReturnType<typeof unpackSave>>, current?: Save) {
++	return withSaveLock(async () => {
++		// localStorage and IndexedDB do not share a transaction. Undo any local
++		// edits if storage fills up or another tab has replaced the character.
++		const undo: [string, string | null][] = [];
++		try {
++			for (const [key, value] of file.changes) {
++				const previous = localStorage.getItem(key);
++				if (value === previous) continue;
++				localStorage.setItem(key, value);
++				undo.push([key, previous]);
++			}
++			await accessSave({ expected: current?.timestamp.getTime(), contents: file.contents });
++		} catch (error) {
++			for (const [key, previous] of undo.reverse()) {
++				if (previous === null) localStorage.removeItem(key);
++				else localStorage.setItem(key, previous);
++			}
++			throw error;
++		}
++	});
 +}
 --- /dev/null
 +++ b/src/SaveFilesDialog.tsx
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,94 @@
 +import { useRef, useState } from "react";
 +import { createPortal } from "react-dom";
-+import { accessSave, downloadSave, unpackSave, withSaveLock, type Save } from "./saveFiles";
-+import { preferences, setPreferences } from "./preferences";
++import { accessSave, downloadSave, importSave, unpackSave, type Save } from "./saveFiles";
 +
 +type Props = { ready: boolean; playing: boolean; onImport: () => void };
 +
@@ -2941,19 +2991,7 @@
 +	function load() {
 +		if (!pending) return;
 +		void run(async () => {
-+			await withSaveLock(async () => {
-+				const before = preferences();
-+				setPreferences(pending.settings);
-+				try {
-+					await accessSave({
-+						expected: save?.timestamp.getTime(),
-+						contents: pending.contents,
-+					});
-+				} catch (error) {
-+					setPreferences(before);
-+					throw error;
-+				}
-+			});
++			await importSave(pending, save);
 +			onImport();
 +		});
 +	}
@@ -2974,13 +3012,16 @@
 +			</div>
 +			{pending ? <>
 +				<p>Open <strong>{pending.name}</strong> in this browser?</p>
-+				<p>The page will reload with the imported display settings.{save && " This replaces your current save."}{playing && " You’ll lose any unsaved moves."}</p>
++				<p>{pending.legacy
++					? "This older file will keep your current notes and checked intrinsics."
++					: "This replaces your run notes and checked intrinsics with the ones in the file."}</p>
++				<p>The page will reload with the imported settings.{save && " This replaces your current save."}{playing && " You’ll lose any unsaved moves."}</p>
 +				<div className="save-actions">
 +					<button type="button" disabled={busy} onClick={() => { setPending(undefined); setError(""); }}>Cancel</button>
 +					<button type="button" disabled={busy} onClick={load}>{save ? "Replace and resume" : "Import and resume"}</button>
 +				</div>
 +			</> : <>
-+				<p>Export your saved character and interface settings. On the other computer, open this page and import the file. Notes stay in this browser.</p>
++				<p>Export your last saved turn, interface settings, current run notes and checked intrinsics. On the other computer, open this page and import the file.</p>
 +				<div className="save-summary">
 +					<strong>{save ? "Last save · " + save.timestamp.toLocaleString() : busy ? "Reading save…" : "No saved game in this browser"}</strong>
 +					<p>To save your current turn, press <kbd>Shift</kbd> + <kbd>S</kbd> in the game, then <kbd>y</kbd>.</p>
@@ -3001,12 +3042,12 @@
 +}
 --- /dev/null
 +++ b/src/preferences.ts
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,97 @@
 +import type { NHMenuWindow } from "./nethack";
 +
 +// NetHack saves character flags in the game file, but rebuilds the window
 +// preferences from the configuration on every launch.
-+const storageKey = "jpbreuer.games.nethack.preferences";
++export const preferenceKey = "jpbreuer.games.nethack.preferences";
 +const switches = new Set([
 +	"altmeta", "ascii_map", "autodescribe", "bgcolors", "cmdassist", "color",
 +	"customcolors", "customsymbols", "eight_bit_tty", "extmenu", "fireassist",
@@ -3038,25 +3079,20 @@
 +}
 +
 +// Never pass arbitrary configuration text from an imported file to NetHack.
-+export function parsePreferences(json: string): Preferences {
-+	const values = JSON.parse(json);
++export function parsePreferences(values: unknown): Preferences {
 +	if (!values || typeof values !== "object" || Array.isArray(values)
 +		|| Object.entries(values).some(([key, value]) => typeof value !== "string" || !allowed(key, value))) {
 +		throw new Error("This file contains unsupported NetHack preferences.");
 +	}
-+	return values;
++	return values as Preferences;
 +}
 +
 +export function preferences(): Preferences {
 +	try {
-+		return parsePreferences(localStorage.getItem(storageKey) ?? "{}");
++		return parsePreferences(JSON.parse(localStorage.getItem(preferenceKey) ?? "{}"));
 +	} catch {
 +		return {};
 +	}
-+}
-+
-+export function setPreferences(values: Preferences) {
-+	localStorage.setItem(storageKey, JSON.stringify(values));
 +}
 +
 +export function preferenceOptions() {
@@ -3068,7 +3104,7 @@
 +export function rememberPreference(name: string, value: string) {
 +	if (!allowed(name, value)) return;
 +	try {
-+		setPreferences({ ...preferences(), [name]: value });
++		localStorage.setItem(preferenceKey, JSON.stringify({ ...preferences(), [name]: value }));
 +	} catch {
 +		console.warn("Could not store NetHack preferences in this browser.");
 +	}

@@ -1,11 +1,11 @@
 const tools = document.getElementById('companions');
 
-if (tools) {
+if (tools?.dataset.runPrefix) {
 	const statuses = Array.from(tools.querySelectorAll('[data-run-status]'), (element) => ({
 		element,
 		panel: element.closest('[role="tabpanel"]'),
 	})).filter(({ panel }) => panel);
-	const prefix = 'jpbreuer.nethack.run-tools.v1.';
+	const prefix = tools.dataset.runPrefix;
 	const fields = new Map();
 	const unsaved = new Set();
 	const invalidNumbers = new Set();
