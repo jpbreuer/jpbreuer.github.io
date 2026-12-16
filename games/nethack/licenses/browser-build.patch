@@ -147,15 +147,17 @@
 +}
 --- a/lib/nethackInterface.ts
 +++ b/lib/nethackInterface.ts
-@@ -2,6 +2,7 @@
+@@ -2,6 +2,9 @@
  // stays as close as possible to the original API.
  
  import { parseConditions } from "./conditions";
 +import { isPreviousDefault } from "../src/settings";
++import { accessSave, slot, withSaveLock } from "../src/saveFiles";
++import { preferenceOptions } from "../src/preferences";
  import { runNethackWasm } from "./wasmBindings";
  import { readRaces, readRoles, readGenders, readAligns } from "./player";
  import { parseBitMask, readString } from "./common";
-@@ -213,7 +214,7 @@
+@@ -213,7 +216,7 @@
  
  /** Item flags */
  
@@ -164,7 +166,7 @@
  
  const decodeItemFlags = (itemflags: number): Itemflags => itemflags;
  
-@@ -334,12 +335,12 @@
+@@ -334,12 +337,12 @@
  	} | null>;
  	displayFile: (fileContents: string, complain: boolean) => Promise<void>;
  	updateInventory: (arg: number) => Promise<void>;
@@ -179,7 +181,7 @@
  	createNhwindow: (type: WinType) => number;
  	clearNhwindow: (windowId: number) => void;
  	displayNhwindow: (windowId: number, blocking: boolean) => void;
-@@ -415,11 +416,15 @@
+@@ -415,11 +418,15 @@
  	text: [string, string, string];
  };
  
@@ -193,13 +195,13 @@
 -const convertMethods = (i: NetHackInterface, syncFs: () => Promise<void>) => ({
 +const convertMethods = (
 +	i: NetHackInterface,
-+	syncFs: () => Promise<void>,
++	syncFs: () => Promise<boolean>,
 +	releasedGameLock: () => boolean,
 +) => ({
  	// A. Low-level routines
  	rawPrint: (str: string) => i.rawPrint(str),
  	rawPrintBold: (str: string) => i.rawPrintBold(str),
-@@ -438,7 +443,6 @@
+@@ -438,7 +445,6 @@
  		yPtr: number,
  		modPtr: number,
  	): Promise<number> => {
@@ -207,7 +209,7 @@
  		const result = await i.nhPosKey();
  		if (typeof result == "string") {
  			return result.charCodeAt(0);
-@@ -506,7 +510,7 @@
+@@ -506,7 +512,7 @@
  		await i.displayFile(fileContents, !!complain);
  	},
  	updateInventory: async (arg: number) => await i.updateInventory(arg),
@@ -216,15 +218,17 @@
  	updatePositionbar: (features: string) => i.updatePositionbar(features),
  
  	// C. Window Utility Routines
-@@ -521,14 +525,23 @@
+@@ -521,14 +527,24 @@
  		}
  	},
  	exitNhwindows: async (str: string) => {
+-		await syncFs();
+-		i.exitNhwindows(str);
 +		// Loading deletes NetHack's working copy. Keep the original in IndexedDB
 +		// until a save or game over, instead of syncing that deletion on every turn.
- 		await syncFs();
--		i.exitNhwindows(str);
-+		i.exitNhwindows(str, hasCharacterSave());
++		const committed = await syncFs();
++		i.exitNhwindows(committed ? str : "Another tab changed this save. Reload to continue from that game.",
++			committed ? hasCharacterSave() : Boolean(await accessSave()));
  	},
  	createNhwindow: (type: number): number =>
  		i.createNhwindow(decodeWinType(type)),
@@ -243,7 +247,7 @@
  	destroyNhwindow: (windowId: number) => i.destroyNhwindow(windowId),
  	startMenu: (windowId: number, behavior: number) => {
  		i.startMenu(windowId, behavior);
-@@ -563,7 +576,7 @@
+@@ -563,7 +579,7 @@
  	): Promise<number> => {
  		const menuItems = await i.selectMenu(windowId, decodeHow(how));
  		if (!menuItems) {
@@ -252,7 +256,7 @@
  		}
  		// struct mi = anything (8) + long count (4) + unsigned itemflags (4).
  		// anything is 8 bytes because the union includes int64/uint64.
-@@ -689,12 +702,9 @@
+@@ -689,12 +705,9 @@
  
  const parseExtcmdlist = (extcmdlist: number) => {
  	const extCmdList: ExtCmd[] = [];
@@ -267,7 +271,7 @@
  		const description = readString(extcmdlist + 8) || "unknown description";
  		const flagsI = getValue(extcmdlist + 16, "i32");
  		const flags = {
-@@ -712,32 +722,22 @@
+@@ -712,32 +725,22 @@
  	return extCmdList.filter((extCmd) => extCmd.name.startsWith(prefix));
  };
  
@@ -312,7 +316,7 @@
  };
  
  /**
-@@ -797,7 +797,10 @@
+@@ -797,7 +800,10 @@
  	const shuttleOutOfSave = (nethackrcFallback: string) => {
  		copyFileIfExists("/save/.nethackrc", "/.nethackrc");
  		try {
@@ -324,16 +328,61 @@
  		} catch {
  			Module.FS.writeFile("/.nethackrc", nethackrcFallback);
  		}
-@@ -849,7 +852,7 @@
+@@ -814,6 +820,9 @@
+ 		}
+ 	};
+ 
++	let savedAt: number | undefined;
++	const saveTime = () => Module.FS.analyzePath(slot).exists
++		? Module.FS.stat(slot).mtime.getTime() : undefined;
+ 	const Module = {
+ 		arguments: commandLineArguments,
+ 		preRun: [
+@@ -831,7 +840,11 @@
+ 					if (err) {
+ 						throw err;
+ 					}
+-					Module.ENV.NETHACKOPTIONS = "@/.nethackrc";
++					savedAt = saveTime();
++					// Load /.nethackrc first, then apply the player's interface choices
++					// in a separate pass so no custom directives are overwritten.
++					Module.ENV.HOME = "/";
++					Module.ENV.NETHACKOPTIONS = preferenceOptions() || "@/.nethackrc";
+ 					const previous = Module.onRuntimeInitialized;
+ 					Module.onRuntimeInitialized = () => {
+ 						shuttleOutOfSave(interface_.nethackrc);
+@@ -844,21 +857,26 @@
+ 	} as Partial<EmscriptenModule> & {
+ 		FS: typeof FS;
+ 		IDBFS: typeof IDBFS;
+-		ENV: { NETHACKOPTIONS: string };
++		ENV: { HOME: string; NETHACKOPTIONS: string };
+ 		addRunDependency: typeof addRunDependency;
  		removeRunDependency: typeof removeRunDependency;
  		onRuntimeInitialized?: () => void;
  	};
 -	const syncToLocalStorage = () =>
-+	const syncToIndexedDB = () =>
- 		new Promise<void>((resolve, reject) => {
+-		new Promise<void>((resolve, reject) => {
++	const syncToIndexedDB = () => withSaveLock(async () => {
++		// A game left open in another tab must not erase an imported save.
++		if ((await accessSave())?.timestamp.getTime() !== savedAt) return false;
++		await new Promise<void>((resolve, reject) => {
  			shuttleIntoSave();
- 			FS.syncfs(false, (err) => {
-@@ -891,10 +894,16 @@
+-			FS.syncfs(false, (err) => {
++			Module.FS.syncfs(false, (err) => {
+ 				if (err) {
+ 					reject(err);
+ 				}
+ 				resolve();
+ 			});
+ 		});
++		savedAt = saveTime();
++		return true;
++	});
+ 
+ 	// Wrap the interface in a Proxy to log calls to all methods
+ 	if (LOG_PROCESSED_CALLS) {
+@@ -891,10 +909,16 @@
  		});
  	}
  
@@ -353,7 +402,7 @@
  		const newName = name
  			.slice(5) // remove "shim_"
  			.split("_") // convert to camelCase
-@@ -906,7 +915,7 @@
+@@ -906,7 +930,7 @@
  			);
  		}
  		//@ts-expect-error Typescript magic
@@ -1461,7 +1510,7 @@
 -}
 --- a/src/App.tsx
 +++ b/src/App.tsx
-@@ -1,254 +1,133 @@
+@@ -1,254 +1,139 @@
 -import { useCallback, useEffect, useRef, useState } from "react";
 +import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
  import "@fontsource/dejavu-mono";
@@ -1484,6 +1533,7 @@
 -import { Footer } from "./Footer";
 -import { loadSettings, saveSettings, Settings } from "./settings";
 +import { loadSettings } from "./settings";
++import { SaveFilesDialog } from "./SaveFilesDialog";
  
  const Window = ({ window_ }: { window_: NHWindow }) => {
 -	if (!window_.displayed) {
@@ -1647,7 +1697,7 @@
 -			}
 +		if (!settings.saveOnHide || !playing) return;
 +		const save = () => {
-+			if (sentEof.current) return;
++			if (sentEof.current || document.querySelector(".save-dialog[open]")) return;
 +			sentEof.current = true;
 +			onInput({ eof: true });
  		};
@@ -1696,6 +1746,11 @@
  	return (
  		<OnInputContext.Provider value={onInput}>
 -			<main>
++			<SaveFilesDialog ready={!state.isLoading} playing={playing} onImport={() => {
++				// The player confirmed the replacement and the transaction committed.
++				sentEof.current = true;
++				window.location.reload();
++			}} />
 +			<div
 +				id="nethack-terminal"
 +				className="nethack-terminal"
@@ -2202,7 +2257,15 @@
  };
 --- a/src/nethack.ts
 +++ b/src/nethack.ts
-@@ -34,6 +34,82 @@
+@@ -15,6 +15,7 @@
+ } from "../lib/nethackInterface";
+ 
+ import { loadSettings } from "./settings";
++import { rememberPreference, rememberSelection } from "./preferences";
+ 
+ export type NHMenuEntry = {
+ 	glyphInfo: GlyphInfo;
+@@ -34,6 +35,82 @@
  const ENTER = "\n";
  const BACKSPACE = "\x08";
  
@@ -2285,7 +2348,7 @@
  export class NHMenuWindow {
  	constructor(public id: number) {}
  	type = "NHW_MENU" as const;
-@@ -42,10 +118,12 @@
+@@ -42,10 +119,12 @@
  	text: { str: string; attr: Attr }[] = [];
  	menuEntries: NHMenuEntry[] = [];
  	prompt = "";
@@ -2298,7 +2361,7 @@
  		this.customAcceleratorIndex = 0;
  	}
  	endMenu(prompt: string) {
-@@ -78,7 +156,7 @@
+@@ -78,7 +157,7 @@
  			str,
  			itemflags,
  
@@ -2307,7 +2370,7 @@
  		});
  	}
  
-@@ -86,7 +164,7 @@
+@@ -86,7 +165,7 @@
  		let count = -1;
  		while (true) {
  			const char = await getChar();
@@ -2316,7 +2379,7 @@
  				count = Math.max(0, count);
  				count = count * 10 + parseInt(char);
  			} else {
-@@ -95,71 +173,53 @@
+@@ -95,71 +174,53 @@
  		}
  	}
  
@@ -2427,7 +2490,7 @@
  		}
  	}
  	clear() {
-@@ -374,7 +434,6 @@
+@@ -374,7 +435,6 @@
  export class NetHack implements NetHackInterface {
  	start(playerName: string) {
  		startNethack(this, {
@@ -2435,7 +2498,7 @@
  			commandLineArguments: ["-u", playerName],
  		});
  	}
-@@ -386,11 +445,13 @@
+@@ -386,11 +446,13 @@
  	isLoading = true;
  	savedAndExited = false;
  	gameEnded = false;
@@ -2449,7 +2512,7 @@
  	windows: { [windowId: number]: NHWindow } = {};
  	status = new Status();
  	prompt: Prompt | null = null;
-@@ -443,38 +504,27 @@
+@@ -443,38 +505,27 @@
  				resolve_(input);
  				this.resolveInput = () => {};
  			};
@@ -2507,7 +2570,7 @@
  			};
  			window.addEventListener("keydown", callback);
  		});
-@@ -533,8 +583,7 @@
+@@ -533,8 +584,7 @@
  	getNhEvent() {}
  	async nhgetch() {
  		if (this.eofPending) return -1;
@@ -2517,7 +2580,16 @@
  	}
  	async nhPosKey() {
  		this.prompt = { type: "poskey" };
-@@ -619,15 +668,18 @@
+@@ -578,6 +628,8 @@
+ 			if (typeof str == "object" && "submit" in str) {
+ 				const result = this.prompt.answer;
+ 				this.prompt = null;
++				const option = /^Set (statuslines|statushilites|menuinvertmode|mouse_support) to what\?$/.exec(prompt);
++				if (option) rememberPreference(option[1], result.trim());
+ 				return result;
+ 			} else if (str == ESC) {
+ 				this.prompt = null;
+@@ -619,15 +671,18 @@
  		for (const line of fileContents.split("\n")) {
  			win.putStr(line, "ATR_NONE");
  		}
@@ -2539,7 +2611,7 @@
  		return 0;
  	}
  	updatePositionbar() {
-@@ -639,16 +691,16 @@
+@@ -639,16 +694,16 @@
  		iflags().window_inited = true;
  		this.isLoading = false;
  	}
@@ -2559,7 +2631,7 @@
  			this.gameEnded = true;
  		}
  		this.onChange();
-@@ -670,7 +722,8 @@
+@@ -670,7 +725,8 @@
  		if (windowId == nethackGlobal.globals.WIN_MESSAGE) {
  			this.messageWindow = win as NHMessageWindow;
  		}
@@ -2569,17 +2641,19 @@
  	}
  	destroyNhwindow(windowId: number) {
  		delete this.windows[windowId];
-@@ -709,7 +762,8 @@
+@@ -709,7 +765,10 @@
  	async selectMenu(windowId: number, how: How) {
  		const win = this.windows[windowId] as NHMenuWindow;
  		win.displayed = true;
 -		return await win.selectMenu(how, this.getChar.bind(this));
 +		win.selectionMode = how;
-+		return await win.selectMenu(how, () => this.getChar(), () => this.getlin("Search menu"));
++		const selected = await win.selectMenu(how, () => this.getChar(), () => this.getlin("Search menu"));
++		if (selected?.length) rememberSelection(win, selected);
++		return selected;
  	}
  	async messageMenu() {
  		console.error("Not implemented (messageMenu)");
-@@ -758,8 +812,8 @@
+@@ -758,8 +817,8 @@
  			this.mapWindow.center = { x, y };
  		}
  	}
@@ -2714,3 +2788,319 @@
 +MSGTYPE=hide "You swap places with .*"
 +
 +# End
+--- /dev/null
++++ b/src/saveFiles.ts
+@@ -0,0 +1,101 @@
++import { loadSettings } from "./settings";
++import { parsePreferences, preferences } from "./preferences";
++
++// NetHack Web uses the numeric user ID 0 followed by the local character name.
++const player = loadSettings().playerName;
++export const slot = "/save/0" + player;
++export type Save = {
++	contents: Uint8Array<ArrayBuffer>;
++	timestamp: Date;
++	mode: number;
++};
++
++export function withSaveLock<T>(operation: () => Promise<T>) {
++	return navigator.locks ? navigator.locks.request("nethack-save", operation) : operation();
++}
++
++// Read the committed file. NetHack removes its in-memory copy when play resumes.
++// For imports, compare the save shown in the dialog and replace only that record
++// in a single transaction. Leave the score file, preferences and bones alone.
++export async function accessSave(replacement?: {
++	expected: number | undefined;
++	contents: Save["contents"];
++}): Promise<Save | undefined> {
++	const db = await new Promise<IDBDatabase>((resolve, reject) => {
++		const request = indexedDB.open("/save");
++		request.onupgradeneeded = () => request.transaction?.abort();
++		request.onerror = () => reject(request.error);
++		request.onsuccess = () => resolve(request.result);
++	});
++	try {
++		return await new Promise<Save | undefined>((resolve, reject) => {
++			const tx = db.transaction("FILE_DATA", replacement ? "readwrite" : "readonly");
++			const store = tx.objectStore("FILE_DATA");
++			const request = store.get(slot);
++			tx.onabort = () => reject(tx.error);
++			tx.oncomplete = () => resolve(request.result);
++			request.onsuccess = () => {
++				if (!replacement) return;
++				if (request.result?.timestamp.getTime() !== replacement.expected) {
++					reject(new Error("This save changed in another tab. Reopen Save files and try again."));
++					tx.abort();
++					return;
++				}
++				store.put({
++					timestamp: new Date(),
++					mode: 0o100660,
++					contents: replacement.contents,
++				}, slot);
++			};
++		});
++	} finally {
++		db.close();
++	}
++}
++
++// Site format v1 for the browser build of NetHack 5.0 at 400c458.
++// The header stores the preferences length and a checksum of both sections.
++// The last section is the original NetHack character file, unchanged.
++const encode = (str: string) => new TextEncoder().encode(str);
++const marker = encode("jpbreuer.com/NetHack/1/400c458\n");
++const headerSize = marker.length + 4 + 32;
++const maxBytes = 64 * 1024 * 1024;
++const digest = async (data: Save["contents"]) =>
++	new Uint8Array(await crypto.subtle.digest("SHA-256", data));
++
++export async function downloadSave(save: Save) {
++	const settings = encode(JSON.stringify(preferences()));
++	const payload = new Uint8Array(settings.length + save.contents.length);
++	payload.set(settings);
++	payload.set(save.contents, settings.length);
++	const header = new Uint8Array(headerSize);
++	header.set(marker);
++	new DataView(header.buffer).setUint32(marker.length, settings.length);
++	header.set(await digest(payload), marker.length + 4);
++	const link = document.createElement("a");
++	link.href = URL.createObjectURL(new Blob([header, payload], { type: "application/octet-stream" }));
++	link.download = "NetHack-" + save.timestamp.toISOString().slice(0, 19).replaceAll(":", "-") + "Z.nhsave";
++	link.click();
++	setTimeout(() => URL.revokeObjectURL(link.href), 30000);
++}
++
++export async function unpackSave(file: File) {
++	const invalid = new Error("Choose a .nhsave file exported by this NetHack page.");
++	if (file.size < headerSize + 147 || file.size > headerSize + maxBytes) throw invalid;
++	const bytes = new Uint8Array(await file.arrayBuffer());
++	if (!marker.every((byte, i) => byte === bytes[i])) throw invalid;
++	const payload = bytes.subarray(headerSize);
++	const size = new DataView(bytes.buffer).getUint32(marker.length);
++	if (size > 4096 || size + 147 > payload.length
++		|| !(await digest(payload)).every((byte, i) => byte === bytes[marker.length + 4 + i])) {
++		throw new Error("This file is incomplete or damaged. Export a fresh copy and try again.");
++	}
++	const data = payload.slice(size);
++	// This NetHack build starts with hP and has a 49-byte name field at offset 98.
++	if (data[0] !== 0x68 || data[1] !== 0x50 || new DataView(data.buffer).getUint32(94, true) !== 49) throw invalid;
++	if (!encode(player + "\0").every((byte, i) => data[98 + i] === byte)) {
++		throw new Error("This file belongs to a different NetHack player name.");
++	}
++	const settings = parsePreferences(new TextDecoder().decode(payload.subarray(0, size)));
++	return { name: file.name, contents: data, settings };
++}
+--- /dev/null
++++ b/src/SaveFilesDialog.tsx
+@@ -0,0 +1,104 @@
++import { useRef, useState } from "react";
++import { createPortal } from "react-dom";
++import { accessSave, downloadSave, unpackSave, withSaveLock, type Save } from "./saveFiles";
++import { preferences, setPreferences } from "./preferences";
++
++type Props = { ready: boolean; playing: boolean; onImport: () => void };
++
++export function SaveFilesDialog({ ready, playing, onImport }: Props) {
++	const dialog = useRef<HTMLDialogElement>(null);
++	const input = useRef<HTMLInputElement>(null);
++	const [save, setSave] = useState<Save>();
++	const [pending, setPending] = useState<Awaited<ReturnType<typeof unpackSave>>>();
++	const [busy, setBusy] = useState(false);
++	const [error, setError] = useState("");
++	const toolbar = document.getElementById("save-files");
++	if (!toolbar) return null;
++
++	async function run(action: () => Promise<void>) {
++		setBusy(true);
++		setError("");
++		try {
++			await action();
++		} catch (e) {
++			setError(e instanceof Error && !(e instanceof DOMException)
++				? e.message : "Could not access the save. Check that this browser allows site storage.");
++		} finally {
++			setBusy(false);
++		}
++	}
++
++	function open() {
++		setPending(undefined);
++		setSave(undefined);
++		dialog.current?.showModal();
++		void run(async () => setSave(await accessSave()));
++	}
++
++	function selectFile(file: File) {
++		void run(async () => {
++			setPending(await unpackSave(file));
++		});
++	}
++
++	function load() {
++		if (!pending) return;
++		void run(async () => {
++			await withSaveLock(async () => {
++				const before = preferences();
++				setPreferences(pending.settings);
++				try {
++					await accessSave({
++						expected: save?.timestamp.getTime(),
++						contents: pending.contents,
++					});
++				} catch (error) {
++					setPreferences(before);
++					throw error;
++				}
++			});
++			onImport();
++		});
++	}
++
++	return createPortal(<>
++		<button type="button" className="save-trigger" aria-haspopup="dialog" onClick={open} disabled={!ready}>
++			<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
++				<path d="M3 5h7l2 3h9v12H3z" />
++			</svg>
++			Save files
++		</button>
++		<dialog ref={dialog} className="save-dialog" aria-labelledby="save-heading"
++			onCancel={event => { if (busy) event.preventDefault(); }}
++			onClose={() => { setSave(undefined); setPending(undefined); }}>
++			<div className="save-title">
++				<h2 id="save-heading">{pending ? "Import save?" : "Save files"}</h2>
++				<button type="button" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}>×</button>
++			</div>
++			{pending ? <>
++				<p>Open <strong>{pending.name}</strong> in this browser?</p>
++				<p>The page will reload with the imported display settings.{save && " This replaces your current save."}{playing && " You’ll lose any unsaved moves."}</p>
++				<div className="save-actions">
++					<button type="button" disabled={busy} onClick={() => { setPending(undefined); setError(""); }}>Cancel</button>
++					<button type="button" disabled={busy} onClick={load}>{save ? "Replace and resume" : "Import and resume"}</button>
++				</div>
++			</> : <>
++				<p>Export your saved character and interface settings. On the other computer, open this page and import the file. Notes stay in this browser.</p>
++				<div className="save-summary">
++					<strong>{save ? "Last save · " + save.timestamp.toLocaleString() : busy ? "Reading save…" : "No saved game in this browser"}</strong>
++					<p>To save your current turn, press <kbd>Shift</kbd> + <kbd>S</kbd> in the game, then <kbd>y</kbd>.</p>
++				</div>
++				<div className="save-actions">
++					<button type="button" disabled={busy || !save} onClick={() => save && run(() => downloadSave(save))}>Export save</button>
++					<button type="button" disabled={busy} onClick={() => input.current?.click()}>Import save</button>
++				</div>
++			</>}
++			<input hidden type="file" accept=".nhsave" ref={input} onChange={event => {
++				const file = event.target.files?.[0];
++				event.target.value = "";
++				if (file) selectFile(file);
++			}} />
++			{error && <p role="alert">{error}</p>}
++		</dialog>
++	</>, toolbar);
++}
+--- /dev/null
++++ b/src/preferences.ts
+@@ -0,0 +1,102 @@
++import type { NHMenuWindow } from "./nethack";
++
++// NetHack saves character flags in the game file, but rebuilds the window
++// preferences from the configuration on every launch.
++const storageKey = "jpbreuer.games.nethack.preferences";
++const switches = new Set([
++	"altmeta", "ascii_map", "autodescribe", "bgcolors", "cmdassist", "color",
++	"customcolors", "customsymbols", "eight_bit_tty", "extmenu", "fireassist",
++	"force_invmenu", "herecmd_menu", "hilite_pet", "hilite_pile", "hitpointbar",
++	"idlecheckpoint", "menucolors", "price_quotes", "query_menu", "showdamage",
++	"sounds", "toptenwin", "use_inverse", "whatis_menu", "whatis_moveskip",
++]);
++const sharedSymbols = [
++	"default", "plain", "Blank", "IBMgraphics", "IBMGraphics_1", "IBMGraphics_2",
++	"AmigaFont",
++];
++const symbols = new Set([...sharedSymbols, "curses", "DECgraphics", "Enhanced1", "Enhanced2"]);
++const rogueSymbols = new Set([...sharedSymbols, "RogueIBM", "RogueEpyx", "RogueWindows"]);
++
++export type Preferences = Record<string, string>;
++
++function allowed(name: string, value: string) {
++	if (switches.has(name)) return value === "on" || value === "off";
++	if (name === "symset") return symbols.has(value);
++	if (name === "roguesymset") return rogueSymbols.has(value);
++	if (name === "number_pad") return /^(?:-1|[0-4])$/.test(value);
++	if (name === "statuslines") return value === "2" || value === "3";
++	if (name === "statushilites") return /^\d{1,9}$/.test(value);
++	if (name === "menuinvertmode" || name === "mouse_support") return /^[0-2]$/.test(value);
++	if (name === "menu_objsyms") return ["none", "headers", "entries", "both", "conditional", "one-or-other"].includes(value);
++	if (name === "whatis_coord") return /^[ncmfs]$/.test(value);
++	if (name === "whatis_filter") return /^[nva]$/.test(value);
++	return false;
++}
++
++// Never pass arbitrary configuration text from an imported file to NetHack.
++export function parsePreferences(json: string): Preferences {
++	const values = JSON.parse(json);
++	if (!values || typeof values !== "object" || Array.isArray(values)
++		|| Object.entries(values).some(([key, value]) => typeof value !== "string" || !allowed(key, value))) {
++		throw new Error("This file contains unsupported NetHack preferences.");
++	}
++	return values;
++}
++
++export function preferences(): Preferences {
++	try {
++		return parsePreferences(localStorage.getItem(storageKey) ?? "{}");
++	} catch {
++		return {};
++	}
++}
++
++export function setPreferences(values: Preferences) {
++	localStorage.setItem(storageKey, JSON.stringify(values));
++}
++
++export function preferenceOptions() {
++	return Object.entries(preferences()).map(([name, value]) =>
++		switches.has(name) ? (value === "off" ? "!" : "") + name : name + ":" + value
++	).join(",");
++}
++
++export function rememberPreference(name: string, value: string) {
++	if (!allowed(name, value)) return;
++	try {
++		setPreferences({ ...preferences(), [name]: value });
++	} catch {
++		console.warn("Could not store NetHack preferences in this browser.");
++	}
++}
++
++const choiceMenus = new Map([
++	["Select symbol set:", "symset"],
++	["Select rogue level symbol set:", "roguesymset"],
++	["Select number_pad mode:", "number_pad"],
++	["Set object symbols in menus to what?", "menu_objsyms"],
++	["Select coordinate display when auto-describing a map position:", "whatis_coord"],
++	["Select location filtering when going for next/previous map position:", "whatis_filter"],
++]);
++
++// Use the option names and accepted choices supplied by the game.
++export function rememberSelection(menu: NHMenuWindow, choices: { item: unknown }[]) {
++	const { prompt } = menu;
++	const name = choiceMenus.get(prompt);
++	if (!name && prompt !== "Options" && prompt !== "Set what options?") return;
++	for (const choice of choices) {
++		const entry = menu.menuEntries.find(entry => entry.identifier === choice.item);
++		if (!entry) continue;
++		const label = entry.str.trim();
++		if (name) {
++			const value = name.startsWith("whatis_") ? entry.accelerator
++				: label === "Default Symbols" ? "default" : label.split(/\s/)[0];
++			if (value) rememberPreference(name, value);
++		} else {
++			const toggle = /^(\w+)\s+\[(X| |true|false|on|off)\]/.exec(label);
++			if (toggle && switches.has(toggle[1])) {
++				rememberPreference(toggle[1], ["X", "true", "on"].includes(toggle[2]) ? "off" : "on");
++			}
++		}
++	}
++}

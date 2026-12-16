@@ -10,9 +10,9 @@
 		<link rel="stylesheet" href="./play/assets/index-o_ILFqPX.css">
 		<link rel="stylesheet" href="./nethack.css">
 		<link rel="license" href="./licenses/nethack.txt">
-		<link rel="modulepreload" href="./play/assets/chunk-react-dom-Bai5tA7H.js">
+		<link rel="modulepreload" href="./play/assets/chunk-react-dom-C-CibhWW.js">
 		<link rel="modulepreload" href="./play/assets/chunk-emscripten-BMXKnT8Y.js">
-		<script type="module" src="./play/assets/index-DHvw-LZz.js"></script>
+		<script type="module" src="./play/assets/index-C5h8rTHP.js"></script>
 		<script type="module" src="./companions.js"></script>
 		<script type="module" src="./run-tools.js"></script>
 		<script type="module" src="./wiki.js"></script>
@@ -30,9 +30,10 @@
 				<section class="player" aria-label="NetHack game">
 					<div class="player-bar">
 						<p id="nethack-keyboard">
-							<span class="keyboard-desktop">Click the terminal or tab to it to use your keyboard.</span>
+							<span class="keyboard-desktop">Click the terminal or tab to it to play.</span>
 							<span class="keyboard-touch">Connect a keyboard, then tap the terminal to play.</span>
 						</p>
+						<div id="save-files"></div>
 						<a class="guide-jump" href="#companions">Companions <span aria-hidden="true">↓</span></a>
 					</div>
 					<div id="root"><p role="status">Loading NetHack…</p></div>
@@ -51,7 +52,7 @@
 					</div>
 					<section id="cheat-sheet" class="companion-panel cheat-sheet" role="tabpanel" aria-labelledby="cheat-sheet-tab" tabindex="0">
 						<h2>Cheat sheet</h2>
-						<p><strong>Continue a game.</strong> Reopen this page in the same browser profile on this device. Each refresh restores your last saved turn and discards later moves.</p>
+						<p><strong>Continue a game.</strong> Refresh to return to your last saved turn. To switch computers, use <strong>Save files</strong> above the terminal to export your save and import it on the other device.</p>
 						<p><strong>Save and exit.</strong> Press <kbd>Shift</kbd> + <kbd>S</kbd>, then <kbd>y</kbd>. Wait for <strong>Resume saved game</strong> before closing the tab. Each save replaces the previous one. Dying or confirming <kbd>#quit</kbd> clears it.</p>
 						<p><strong>New game.</strong> At the character prompt, press <kbd>y</kbd> twice for a random character, then <kbd>Space</kbd> to continue.</p>
 						<p>Use <kbd>Shift</kbd> for capitals. For Meta shortcuts, hold <kbd>Alt</kbd> or <kbd>Option</kbd> on Mac. To check a key, press <kbd>&amp;</kbd> then the key.</p>
@@ -192,7 +193,7 @@
 							<div><dt><kbd>?</kbd></dt><dd>Open help. Then press <kbd>j</kbd> for the active key list.</dd></div>
 							<div><dt><kbd>&amp;</kbd></dt><dd>Check what the next key does.</dd></div>
 							<div><dt><kbd>#</kbd> / <kbd>Alt+?</kbd></dt><dd>Enter a named command or view the full list.</dd></div>
-							<div><dt><kbd>O</kbd></dt><dd>View options. Use <kbd>m</kbd> <kbd>O</kbd> for full settings.</dd></div>
+							<div><dt><kbd>O</kbd></dt><dd>View options. Press <kbd>y</kbd> then <kbd>b</kbd> for plain symbols. This browser remembers your display settings. Use <kbd>m</kbd> <kbd>O</kbd> for full settings.</dd></div>
 							<div><dt><kbd>m</kbd></dt><dd>Request a menu or modify the next command.</dd></div>
 							<div><dt><kbd>V</kbd></dt><dd>Show the version and build date.</dd></div>
 							<div><dt><kbd>Alt+v</kbd></dt><dd>Show build details.</dd></div>

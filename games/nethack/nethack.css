@@ -127,6 +127,107 @@ footer {
 	border-bottom: 1px solid var(--border);
 }
 
+#nethack-keyboard {
+	flex: 1 1 auto;
+}
+
+.save-trigger,
+.save-dialog button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.save-trigger:hover,
+.save-dialog button:hover {
+	color: var(--text);
+}
+
+.save-dialog {
+	width: min(28rem, 100% - 2rem);
+	padding: 1.25rem;
+	border: 1px solid var(--border);
+	border-radius: 0.5rem;
+	background: var(--surface);
+	color: var(--text);
+	font-size: 0.95rem;
+	overflow-wrap: anywhere;
+}
+
+.save-dialog::backdrop {
+	background: rgb(0 0 0 / 65%);
+}
+
+.save-title,
+.save-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.save-title h2 {
+	margin: 0;
+	font: 400 1.7rem Georgia, serif;
+}
+
+.save-title button {
+	padding-inline: 0.4rem;
+	font-size: 1.5rem;
+	line-height: 1.2;
+}
+
+.save-dialog > p,
+.save-summary,
+.save-actions {
+	margin-top: 1rem;
+}
+
+.save-dialog p {
+	color: var(--muted);
+}
+
+.save-summary {
+	padding: 0.85rem 1rem;
+	background: var(--background);
+	border-radius: 0.35rem;
+}
+
+.save-summary p {
+	margin-top: 0.35rem;
+}
+
+.save-dialog .save-actions button {
+	flex: 1 0 auto;
+	justify-content: center;
+	padding: 0.55rem 0.75rem;
+	border: 1px solid var(--accent);
+	border-radius: 0.25rem;
+}
+
+.save-actions button:hover:enabled {
+	background: var(--accent);
+	color: var(--background);
+}
+
+.save-dialog button:disabled,
+.save-trigger:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.save-dialog [role="alert"] {
+	color: #ffb59b;
+}
+
 /* Let all 24 map rows determine the terminal height, even on short screens. */
 .nethack-terminal {
 	height: auto;
