@@ -1,10 +1,7 @@
 OPTIONS=!tutorial, toptenwin, mouse_support, !help
 
-# Gold, scrolls, potions, wands, rings, amulets and spellbooks.
-OPTIONS=autopickup,pickup_types:$?!/="+
-AUTOPICKUP_EXCEPTION=">scroll of scare monster"
-AUTOPICKUP_EXCEPTION=">.*loadstone.*"
-AUTOPICKUP_EXCEPTION=">.*glass.*"
+# Gold, potions, wands, rings, amulets and spellbooks.
+OPTIONS=autopickup,pickup_types:$!/="+
 
 OPTIONS=color, hilite_pet, lit_corridor
 OPTIONS=standout, time, msg_window:f, boulder:0

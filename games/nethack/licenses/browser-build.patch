@@ -151,7 +151,7 @@
  // stays as close as possible to the original API.
  
  import { parseConditions } from "./conditions";
-+import originalDefaults from "../src/nethackrc.txt?raw";
++import { isPreviousDefault } from "../src/settings";
  import { runNethackWasm } from "./wasmBindings";
  import { readRaces, readRoles, readGenders, readAligns } from "./player";
  import { parseBitMask, readString } from "./common";
@@ -164,7 +164,7 @@
  
  const decodeItemFlags = (itemflags: number): Itemflags => itemflags;
  
-@@ -334,7 +335,7 @@
+@@ -334,12 +335,12 @@
  	} | null>;
  	displayFile: (fileContents: string, complain: boolean) => Promise<void>;
  	updateInventory: (arg: number) => Promise<void>;
@@ -173,6 +173,12 @@
  	updatePositionbar: (features: string) => void;
  
  	// C. Window Utility Routines
+ 	initNhwindows: () => void | Promise<void>;
+-	exitNhwindows: (str: string) => void;
++	exitNhwindows: (str: string, canResume: boolean) => void;
+ 	createNhwindow: (type: WinType) => number;
+ 	clearNhwindow: (windowId: number) => void;
+ 	displayNhwindow: (windowId: number, blocking: boolean) => void;
 @@ -506,7 +507,7 @@
  		await i.displayFile(fileContents, !!complain);
  	},
@@ -182,7 +188,18 @@
  	updatePositionbar: (features: string) => i.updatePositionbar(features),
  
  	// C. Window Utility Routines
-@@ -563,7 +564,7 @@
+@@ -522,7 +523,9 @@
+ 	},
+ 	exitNhwindows: async (str: string) => {
+ 		await syncFs();
+-		i.exitNhwindows(str);
++		// This build prefixes the character name with the browser's numeric user ID.
++		const saveFile = "0" + nethackGlobal.globals.svp.plname;
++		i.exitNhwindows(str, FS.readdir("/save").includes(saveFile));
+ 	},
+ 	createNhwindow: (type: number): number =>
+ 		i.createNhwindow(decodeWinType(type)),
+@@ -563,7 +566,7 @@
  	): Promise<number> => {
  		const menuItems = await i.selectMenu(windowId, decodeHow(how));
  		if (!menuItems) {
@@ -191,7 +208,7 @@
  		}
  		// struct mi = anything (8) + long count (4) + unsigned itemflags (4).
  		// anything is 8 bytes because the union includes int64/uint64.
-@@ -689,12 +690,9 @@
+@@ -689,12 +692,9 @@
  
  const parseExtcmdlist = (extcmdlist: number) => {
  	const extCmdList: ExtCmd[] = [];
@@ -206,7 +223,7 @@
  		const description = readString(extcmdlist + 8) || "unknown description";
  		const flagsI = getValue(extcmdlist + 16, "i32");
  		const flags = {
-@@ -712,32 +710,22 @@
+@@ -712,32 +712,22 @@
  	return extCmdList.filter((extCmd) => extCmd.name.startsWith(prefix));
  };
  
@@ -215,28 +232,29 @@
 -	const extCmdList = parseExtcmdlist(extcmdlist);
 -	const cmds = extCmdList.filter(
 -		(extCmd) => extCmd.name.startsWith(prefix) && extCmd.flags.autocomplete,
+-	);
+-	if (cmds.length == 1) {
+-		return cmds[0];
+-	}
+-
+-	const cmds2 = extCmdList.filter((extCmd) => extCmd.name == prefix);
+-	if (cmds2.length == 1) {
+-		return cmds2[0];
+-	}
+-
+-	return null;
 +const matchExtCmd = (commands: ExtCmd[], prefix: string) => {
 +	const exact = commands.find((command) => command.name === prefix);
 +	if (exact) return exact;
 +	const matches = commands.filter(
 +		(command) => command.name.startsWith(prefix) && command.flags.autocomplete,
- 	);
--	if (cmds.length == 1) {
--		return cmds[0];
--	}
++	);
 +	return matches.length === 1 ? matches[0] : null;
-+};
+ };
  
--	const cmds2 = extCmdList.filter((extCmd) => extCmd.name == prefix);
--	if (cmds2.length == 1) {
--		return cmds2[0];
--	}
 +export const getUniqueExtCmdAutocomplete = (prefix: string) =>
 +	matchExtCmd(parseExtcmdlist(nethackGlobal.pointers.extcmdlist), prefix);
- 
--	return null;
--};
--
++
  export const getExtCmdIndex = (extcmd: string) => {
 -	const command = getUniqueExtCmdAutocomplete(extcmd.toLowerCase());
 -	if (!command) {
@@ -251,15 +269,13 @@
  };
  
  /**
-@@ -797,7 +785,12 @@
+@@ -797,7 +787,10 @@
  	const shuttleOutOfSave = (nethackrcFallback: string) => {
  		copyFileIfExists("/save/.nethackrc", "/.nethackrc");
  		try {
 -			Module.FS.stat("/.nethackrc");
-+			// Upgrade only the two unedited configurations previously shipped by the site.
 +			const saved = Module.FS.readFile("/.nethackrc", { encoding: "utf8" });
-+			const previous = originalDefaults.replace("OPTIONS=force_invmenu", "OPTIONS=!perm_invent");
-+			if (saved === originalDefaults || saved === previous) {
++			if (isPreviousDefault(saved)) {
 +				Module.FS.writeFile("/.nethackrc", nethackrcFallback);
 +			}
  		} catch {
@@ -1374,7 +1390,7 @@
 -}
 --- a/src/App.tsx
 +++ b/src/App.tsx
-@@ -1,254 +1,131 @@
+@@ -1,254 +1,133 @@
 -import { useCallback, useEffect, useRef, useState } from "react";
 +import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
  import "@fontsource/dejavu-mono";
@@ -1687,8 +1703,9 @@
 -						onClick={restart}
 -					>
 -						Play again
--					</button>
-+					<button className="play-again-button" onClick={restart}>Play again</button>
++					<button className="play-again-button" onClick={restart}>
++						{state.canResume ? "Resume saved game" : "Play again"}
+ 					</button>
  				)}
 -				{showSettings && (
 -					<SettingsDialog
@@ -2283,6 +2300,20 @@
 -							if (entry.identifier) {
 -								entry.selectedCount = 0;
 -							}
+-						}
+-					} else {
+-						const entries = this.menuEntries.filter(
+-							(entry) =>
+-								entry.accelerator == char ||
+-								entry.groupacc == char ||
+-								entry.customAccelerator == char,
+-						);
+-						for (const entry of entries) {
+-							if (entry.selectedCount == 0) {
+-								entry.selectedCount = count;
+-							} else if (count == -1) {
+-								entry.selectedCount = 0;
+-							}
 +					const term = (await search()).toLowerCase();
 +					this.displayed = true;
 +					if (!term || term === ESC) continue;
@@ -2297,25 +2328,8 @@
 +						else if (!(entry.itemflags & 2)) {
 +							entry.selectedCount = "@~".includes(char) && entry.selectedCount ? 0 : -1;
  						}
--					} else {
--						const entries = this.menuEntries.filter(
--							(entry) =>
--								entry.accelerator == char ||
--								entry.groupacc == char ||
--								entry.customAccelerator == char,
--						);
--						for (const entry of entries) {
--							if (entry.selectedCount == 0) {
--								entry.selectedCount = count;
--							} else if (count == -1) {
--								entry.selectedCount = 0;
--							}
--						}
  					}
-+					continue;
-+				} else if (!matches.length) {
-+					matches = this.menuEntries.filter((entry) => entry.identifier && entry.groupacc === char);
- 				}
+-				}
 -				this.displayed = false;
 -				return this.menuEntries
 -					.filter((entry) => entry.selectedCount != 0)
@@ -2323,6 +2337,10 @@
 -						item: entry.identifier,
 -						count: entry.selectedCount,
 -					}));
++					continue;
++				} else if (!matches.length) {
++					matches = this.menuEntries.filter((entry) => entry.identifier && entry.groupacc === char);
++				}
 +
 +				if (how === "PICK_ONE" && matches.length) {
 +					return [{ item: matches[0].identifier, count }];
@@ -2346,7 +2364,13 @@
  			commandLineArguments: ["-u", playerName],
  		});
  	}
-@@ -391,6 +450,7 @@
+@@ -386,11 +445,13 @@
+ 	isLoading = true;
+ 	savedAndExited = false;
+ 	gameEnded = false;
++	canResume = false;
+ 	nethackrc: string;
+ 	currentWindowId = 0;
  	center = { x: 0, y: 0 };
  	messageWindow?: NHMessageWindow;
  	mapWindow?: NHMapWindow;
@@ -2354,7 +2378,7 @@
  	windows: { [windowId: number]: NHWindow } = {};
  	status = new Status();
  	prompt: Prompt | null = null;
-@@ -443,38 +503,27 @@
+@@ -443,38 +504,27 @@
  				resolve_(input);
  				this.resolveInput = () => {};
  			};
@@ -2412,7 +2436,7 @@
  			};
  			window.addEventListener("keydown", callback);
  		});
-@@ -533,8 +582,7 @@
+@@ -533,8 +583,7 @@
  	getNhEvent() {}
  	async nhgetch() {
  		if (this.eofPending) return -1;
@@ -2422,7 +2446,7 @@
  	}
  	async nhPosKey() {
  		this.prompt = { type: "poskey" };
-@@ -619,15 +667,18 @@
+@@ -619,15 +668,18 @@
  		for (const line of fileContents.split("\n")) {
  			win.putStr(line, "ATR_NONE");
  		}
@@ -2444,7 +2468,27 @@
  		return 0;
  	}
  	updatePositionbar() {
-@@ -670,7 +721,8 @@
+@@ -639,16 +691,16 @@
+ 		iflags().window_inited = true;
+ 		this.isLoading = false;
+ 	}
+-	exitNhwindows(str: string) {
++	exitNhwindows(str: string, canResume: boolean) {
+ 		this.messageWindow?.clear();
+ 		this.messageWindow?.putStr(str, "ATR_NONE");
+ 		this.mapWindow?.clear();
+ 		this.status.displayed = false;
+-		// `eofPending` is the save-on-hide path; anything else here is a normal
+-		// game end (death, quit, escape, ascend).
++		// Saving on tab hide resumes automatically. Manual exits show a button.
+ 		if (this.eofPending) {
+ 			this.savedAndExited = true;
+ 		} else {
++			this.canResume = canResume;
+ 			this.gameEnded = true;
+ 		}
+ 		this.onChange();
+@@ -670,7 +722,8 @@
  		if (windowId == nethackGlobal.globals.WIN_MESSAGE) {
  			this.messageWindow = win as NHMessageWindow;
  		}
@@ -2454,7 +2498,7 @@
  	}
  	destroyNhwindow(windowId: number) {
  		delete this.windows[windowId];
-@@ -709,7 +761,8 @@
+@@ -709,7 +762,8 @@
  	async selectMenu(windowId: number, how: How) {
  		const win = this.windows[windowId] as NHMenuWindow;
  		win.displayed = true;
@@ -2464,7 +2508,7 @@
  	}
  	async messageMenu() {
  		console.error("Not implemented (messageMenu)");
-@@ -758,8 +811,8 @@
+@@ -758,8 +812,8 @@
  			this.mapWindow.center = { x, y };
  		}
  	}
@@ -2477,13 +2521,33 @@
  		console.error("Not implemented (suspendNhwindows)");
 --- a/src/settings.ts
 +++ b/src/settings.ts
-@@ -1,4 +1,4 @@
+@@ -1,5 +1,24 @@
 -import nethackrcContents from "./nethackrc.txt?raw";
 +import nethackrcContents from "../.nethackrc?raw";
++import originalDefaults from "./nethackrc.txt?raw";
  
++// Match entire former site defaults so a player's own edits always win.
++const keyboardDefaults = originalDefaults.replace("OPTIONS=force_invmenu", "OPTIONS=!perm_invent");
++const scrollDefaults = keyboardDefaults
++	.replace("autopickup, ", "")
++	.replace("pickup_type:$, ", "")
++	.replace("OPTIONS=color,", [
++		"# Gold, scrolls, potions, wands, rings, amulets and spellbooks.",
++		'OPTIONS=autopickup,pickup_types:$?!/="+',
++		'AUTOPICKUP_EXCEPTION=">scroll of scare monster"',
++		'AUTOPICKUP_EXCEPTION=">.*loadstone.*"',
++		'AUTOPICKUP_EXCEPTION=">.*glass.*"',
++		"",
++		"OPTIONS=color,",
++	].join("\n"));
++
++export const isPreviousDefault = (rc: string) =>
++	rc === originalDefaults || rc === keyboardDefaults || rc === scrollDefaults;
++
  export type CustomButton = {
  	id: string;
-@@ -36,7 +36,7 @@
+ 	extcmd: string;
+@@ -36,7 +55,7 @@
  	playerName: "Adventurer",
  	nethackrc: nethackrcContents,
  	compactStatus: window.matchMedia("(max-width: 600px)").matches,
@@ -2492,16 +2556,21 @@
  	gridButtons: [
  		"look", "cast", "fire",
  		"run", "drop-type", "inven",
+@@ -63,6 +82,7 @@
+ 			modifierMode?: string;
+ 		};
+ 		const merged = { ...defaults(), ...stored, version: 1 } as Settings;
++		if (isPreviousDefault(merged.nethackrc)) merged.nethackrc = nethackrcContents;
+ 		const legacy = stored.modifierMode ?? stored.shiftMode;
+ 		if (legacy !== undefined) {
+ 			merged.modifierMode = legacy === "off" ? "off" : "on";
 --- /dev/null
 +++ b/.nethackrc
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,76 @@
 +OPTIONS=!tutorial, toptenwin, mouse_support, !help
 +
-+# Gold, scrolls, potions, wands, rings, amulets and spellbooks.
-+OPTIONS=autopickup,pickup_types:$?!/="+
-+AUTOPICKUP_EXCEPTION=">scroll of scare monster"
-+AUTOPICKUP_EXCEPTION=">.*loadstone.*"
-+AUTOPICKUP_EXCEPTION=">.*glass.*"
++# Gold, potions, wands, rings, amulets and spellbooks.
++OPTIONS=autopickup,pickup_types:$!/="+
 +
 +OPTIONS=color, hilite_pet, lit_corridor
 +OPTIONS=standout, time, msg_window:f, boulder:0

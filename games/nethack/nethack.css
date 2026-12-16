@@ -147,6 +147,15 @@ footer {
 	grid-template-rows: repeat(24, 1.2em);
 }
 
+@container (max-width: 34rem) {
+	/* Keep the button above the credits when they wrap. */
+	.nethack-terminal .play-again-button {
+		grid-area: 2 / 1;
+		top: 22%;
+		white-space: nowrap;
+	}
+}
+
 .companion-navigation {
 	display: flex;
 	align-items: stretch;
