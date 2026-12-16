@@ -7,7 +7,7 @@
  
  const buildMonth = new Date().toLocaleString("en-US", {
  	month: "long",
-@@ -10,23 +9,36 @@
+@@ -10,23 +9,42 @@
  // https://vite.dev/config/
  export default defineConfig({
  	base: "",
@@ -33,7 +33,13 @@
 +			enforce: "pre",
 +			transform(code, id) {
 +				if (id.endsWith("/build/nethack.js")) {
-+					return code.replace('new URL("nethack.wasm",import.meta.url).href', '"nethack.wasm"');
++					// NetHack encodes Meta commands as a byte with its high bit set.
++					// Allow those bytes in the answer to "&" (look up a key).
++					const charCheck = 'typeof value!=="number"||value<0||value>128';
++					if (!code.includes(charCheck)) throw new Error("Check the NetHack character binding");
++					return code
++						.replace('new URL("nethack.wasm",import.meta.url).href', '"nethack.wasm"')
++						.replace(charCheck, '!Number.isInteger(value)||value<0||value>(name==="shim_yn_function"?255:128)');
 +				}
 +			},
 +		},
@@ -141,6 +147,42 @@
 +}
 --- a/lib/nethackInterface.ts
 +++ b/lib/nethackInterface.ts
+@@ -213,7 +213,7 @@
+ 
+ /** Item flags */
+ 
+-export type Itemflags = unknown;
++export type Itemflags = number;
+ 
+ const decodeItemFlags = (itemflags: number): Itemflags => itemflags;
+ 
+@@ -334,7 +334,7 @@
+ 	} | null>;
+ 	displayFile: (fileContents: string, complain: boolean) => Promise<void>;
+ 	updateInventory: (arg: number) => Promise<void>;
+-	doprevMessage: () => number;
++	doprevMessage: () => Promise<number>;
+ 	updatePositionbar: (features: string) => void;
+ 
+ 	// C. Window Utility Routines
+@@ -506,7 +506,7 @@
+ 		await i.displayFile(fileContents, !!complain);
+ 	},
+ 	updateInventory: async (arg: number) => await i.updateInventory(arg),
+-	doprevMessage: (): number => i.doprevMessage(),
++	doprevMessage: () => i.doprevMessage(),
+ 	updatePositionbar: (features: string) => i.updatePositionbar(features),
+ 
+ 	// C. Window Utility Routines
+@@ -563,7 +563,7 @@
+ 	): Promise<number> => {
+ 		const menuItems = await i.selectMenu(windowId, decodeHow(how));
+ 		if (!menuItems) {
+-			return 0;
++			return -1;
+ 		}
+ 		// struct mi = anything (8) + long count (4) + unsigned itemflags (4).
+ 		// anything is 8 bytes because the union includes int64/uint64.
 @@ -689,12 +689,9 @@
  
  const parseExtcmdlist = (extcmdlist: number) => {
@@ -201,7 +243,21 @@
  };
  
  /**
-@@ -892,9 +879,6 @@
+@@ -797,7 +784,12 @@
+ 	const shuttleOutOfSave = (nethackrcFallback: string) => {
+ 		copyFileIfExists("/save/.nethackrc", "/.nethackrc");
+ 		try {
+-			Module.FS.stat("/.nethackrc");
++			// Only replace the exact, unedited settings shipped with the previous player.
++			const saved = Module.FS.readFile("/.nethackrc", { encoding: "utf8" });
++			const previous = nethackrcFallback.replace("OPTIONS=!perm_invent", "OPTIONS=force_invmenu");
++			if (saved === previous && previous !== nethackrcFallback) {
++				Module.FS.writeFile("/.nethackrc", nethackrcFallback);
++			}
+ 		} catch {
+ 			Module.FS.writeFile("/.nethackrc", nethackrcFallback);
+ 		}
+@@ -892,9 +884,6 @@
  	}
  
  	runNethackWasm(async (name: string, ...args: unknown[]) => {
@@ -1754,15 +1810,19 @@
  
  const selectedSeparator = (count: number) => {
  	if (count == 0) {
-@@ -14,7 +13,6 @@
+@@ -13,17 +12,16 @@
+ 	}
  };
  
- const MenuEntry = ({ menuEntry }: { menuEntry: NHMenuEntry }) => {
+-const MenuEntry = ({ menuEntry }: { menuEntry: NHMenuEntry }) => {
 -	const onInput = useOnInput();
++const MenuEntry = ({ menuEntry, index }: { menuEntry: NHMenuEntry; index: number }) => {
  	const accelerator = menuEntry.accelerator || menuEntry.customAccelerator;
  	return (
  		<div
-@@ -23,7 +21,6 @@
++			data-menu-index={index}
+ 			className={
+ 				"line" +
  				(menuEntry.selectedCount != 0 ? " selected" : "") +
  				(accelerator ? " menu_entry" : "")
  			}
@@ -1770,7 +1830,7 @@
  		>
  			{accelerator && (
  				<>
-@@ -39,23 +36,25 @@
+@@ -39,23 +37,25 @@
  };
  
  export const MenuWindow = ({ window_ }: { window_: NHMenuWindow }) => {
@@ -1785,11 +1845,12 @@
 +	const informational = !mode || mode === "PICK_NONE";
  	return (
 -		<div className={"menu blocking"}>
-+		<div className="menu blocking" tabIndex={-1} data-window-kind={informational ? "information" : "selection"}>
++		<div className="menu blocking" tabIndex={-1} data-menu-id={window_.id} data-window-kind={informational ? "information" : "selection"}>
  			{window_.prompt && <div className="line">{window_.prompt}</div>}
  			{window_.prompt && <div className="line"></div>}
  			{window_.menuEntries.map((menuEntry, i) => (
- 				<MenuEntry key={i} menuEntry={menuEntry} />
+-				<MenuEntry key={i} menuEntry={menuEntry} />
++				<MenuEntry key={i} index={i} menuEntry={menuEntry} />
  			))}
 -			<div className={"line"}></div>
 -			<div className={"line menu_entry"} onClick={() => onInput(" ")}>
@@ -2045,7 +2106,7 @@
  };
 --- a/src/nethack.ts
 +++ b/src/nethack.ts
-@@ -34,6 +34,38 @@
+@@ -34,6 +34,82 @@
  const ENTER = "\n";
  const BACKSPACE = "\x08";
  
@@ -2055,16 +2116,24 @@
 +	["Numpad5", "."], ["Numpad6", "l"], ["Numpad7", "y"], ["Numpad8", "k"], ["Numpad9", "u"],
 +]);
 +
-+function terminalKey(event: KeyboardEvent, direction: boolean) {
++function terminalKey(event: KeyboardEvent, direction: boolean, numberPad: boolean) {
 +	const { key, code, ctrlKey, altKey, metaKey, shiftKey } = event;
 +	const altGraph = event.getModifierState("AltGraph");
 +	if (event.defaultPrevented || event.isComposing || metaKey) return;
 +	if (key === "Escape") return ESC;
 +	if (key === "Enter") return ENTER;
++	if (key === "Delete") return "\x7f";
 +	if (key === "Backspace") return BACKSPACE;
-+	if (direction && !ctrlKey && !altKey) {
++	if (direction && !altKey) {
 +		const movement = movementKeys.get(code) ?? movementKeys.get(key);
-+		if (movement) return shiftKey ? movement.toUpperCase() : movement;
++		if (movement) {
++			if (numberPad) {
++				const digit = String("bjnh.lyku".indexOf(movement) + 1);
++				return shiftKey ? String.fromCharCode(digit.charCodeAt(0) + 128) : digit;
++			}
++			if (ctrlKey && movement !== ".") return String.fromCharCode(movement.charCodeAt(0) & 31);
++			return shiftKey ? movement.toUpperCase() : movement;
++		}
 +	}
 +	if (ctrlKey && !altGraph) {
 +		if (key.toLowerCase() === "c" && window.getSelection()?.isCollapsed === false) return;
@@ -2073,18 +2142,54 @@
 +		return;
 +	}
 +	if (altKey && !altGraph) {
++		// Option on macOS can produce a symbol or a dead key instead of ASCII.
 +		const character = /^[ -~]$/.test(key) ? key :
-+			/^Key[A-Z]$/.test(code) ? (shiftKey ? code[3] : code[3].toLowerCase()) : "";
++			/^Key[A-Z]$/.test(code) ? (shiftKey ? code[3] : code[3].toLowerCase()) :
++			/^Digit[0-9]$/.test(code) && !shiftKey ? code[5] :
++			code === "Slash" && shiftKey ? "?" : "";
 +		if (character) return String.fromCharCode(character.charCodeAt(0) + 128);
 +		return;
 +	}
 +	if (/^[ -~]$/.test(key)) return key;
 +}
 +
++// A browser menu page is the part of the list above the pinned key hint.
++function visibleEntries(id: number) {
++	const menu = document.querySelector(`#nethack-terminal [data-menu-id="${id}"]`);
++	const indices = new Set<number>();
++	if (!menu) return indices;
++	const top = menu.getBoundingClientRect().top;
++	const bottom = menu.querySelector(".window-hint")?.getBoundingClientRect().top
++		?? menu.getBoundingClientRect().bottom;
++	for (const row of menu.querySelectorAll<HTMLElement>("[data-menu-index]")) {
++		const bounds = row.getBoundingClientRect();
++		if (bounds.bottom > top && bounds.top < bottom) indices.add(Number(row.dataset.menuIndex));
++	}
++	return indices;
++}
++
++function pageWindow(overlay: Element, key: string) {
++	const hintHeight = overlay.querySelector(".window-hint")?.clientHeight ?? 0;
++	const page = Math.max(40, overlay.clientHeight - hintHeight - 32);
++	switch (key) {
++		case "ArrowDown": overlay.scrollBy(0, 40); break;
++		case "ArrowUp": overlay.scrollBy(0, -40); break;
++		case "PageUp": case "<": overlay.scrollBy(0, -page); break;
++		case " ": case "PageDown": case ">":
++			if (key === " " && overlay.scrollTop + overlay.clientHeight >= overlay.scrollHeight - 1) return false;
++			overlay.scrollBy(0, page);
++			break;
++		case "^": overlay.scrollTop = 0; break;
++		case "|": overlay.scrollTop = overlay.scrollHeight; break;
++		default: return false;
++	}
++	return true;
++}
++
  export class NHMenuWindow {
  	constructor(public id: number) {}
  	type = "NHW_MENU" as const;
-@@ -42,10 +74,12 @@
+@@ -42,10 +118,12 @@
  	text: { str: string; attr: Attr }[] = [];
  	menuEntries: NHMenuEntry[] = [];
  	prompt = "";
@@ -2097,29 +2202,135 @@
  		this.customAcceleratorIndex = 0;
  	}
  	endMenu(prompt: string) {
-@@ -104,7 +138,7 @@
+@@ -78,7 +156,7 @@
+ 			str,
+ 			itemflags,
+ 
+-			selectedCount: 0,
++			selectedCount: (itemflags & 1) ? -1 : 0,
+ 		});
+ 	}
+ 
+@@ -86,7 +164,7 @@
+ 		let count = -1;
+ 		while (true) {
+ 			const char = await getChar();
+-			if (char >= "0" && char <= "9") {
++			if (char >= "0" && char <= "9" && !this.menuEntries.some((entry) => entry.accelerator === char)) {
+ 				count = Math.max(0, count);
+ 				count = count * 10 + parseInt(char);
+ 			} else {
+@@ -95,71 +173,53 @@
+ 		}
+ 	}
+ 
+-	async selectMenu(how: How, getChar: () => Promise<string>) {
+-		switch (how) {
+-			case "PICK_NONE": {
++	async selectMenu(how: How, getChar: () => Promise<string>, search: () => Promise<string>) {
++		try {
++			if (how === "PICK_NONE") {
+ 				await getChar();
+-				this.displayed = false;
+ 				return [];
  			}
- 			case "PICK_ONE": {
+-			case "PICK_ONE": {
++			while (true) {
  				const { char, count } = await this.getCharWithCount(getChar);
 -				if (char == ESC || char == " ") {
-+				if (char === ESC || char === " " || char === ENTER) {
++				if (char === ESC) return null;
++				if (char === " " || char === ENTER) break;
++
++				// An explicit item key takes priority over a menu shortcut.
++				let matches = this.menuEntries.filter((entry) => entry.identifier &&
++					(entry.accelerator === char || entry.customAccelerator === char));
++				if (!matches.length && char === ":") {
  					this.displayed = false;
- 					return [];
- 				}
-@@ -122,7 +156,11 @@
- 				while (!exited) {
- 					const { char, count } =
- 						await this.getCharWithCount(getChar);
+-					return [];
+-				}
+-				const item = this.menuEntries.find(
+-					(entry) =>
+-						entry.accelerator == char ||
+-						entry.groupacc == char ||
+-						entry.customAccelerator == char,
+-				)?.identifier;
+-				this.displayed = false;
+-				return item === undefined ? [] : [{ item, count }];
+-			}
+-			case "PICK_ANY": {
+-				let exited = false;
+-				while (!exited) {
+-					const { char, count } =
+-						await this.getCharWithCount(getChar);
 -					if (char == ESC || char == " ") {
-+					if (char === ESC) {
-+						this.displayed = false;
-+						return [];
-+					}
-+					if (char === " " || char === ENTER) {
- 						exited = true;
- 					} else if (char == ",") {
- 						for (const entry of this.menuEntries) {
-@@ -374,7 +412,6 @@
+-						exited = true;
+-					} else if (char == ",") {
+-						for (const entry of this.menuEntries) {
+-							if (entry.identifier) {
+-								entry.selectedCount = -1;
+-							}
+-						}
+-					} else if (char == "-") {
+-						for (const entry of this.menuEntries) {
+-							if (entry.identifier) {
+-								entry.selectedCount = 0;
+-							}
++					const term = (await search()).toLowerCase();
++					this.displayed = true;
++					if (!term || term === ESC) continue;
++					matches = this.menuEntries.filter((entry) =>
++						entry.identifier && entry.str.toLowerCase().includes(term));
++				} else if (!matches.length && how === "PICK_ANY" && ".-@,\\~".includes(char)) {
++					const visible = ",\\~".includes(char) ? visibleEntries(this.id) : null;
++					for (const [index, entry] of this.menuEntries.entries()) {
++						if (!entry.identifier || (visible && !visible.has(index))) continue;
++						if ("-\\".includes(char)) entry.selectedCount = 0;
++						// NetHack marks special options with MENU_ITEMFLAGS_SKIPINVERT.
++						else if (!(entry.itemflags & 2)) {
++							entry.selectedCount = "@~".includes(char) && entry.selectedCount ? 0 : -1;
+ 						}
+-					} else {
+-						const entries = this.menuEntries.filter(
+-							(entry) =>
+-								entry.accelerator == char ||
+-								entry.groupacc == char ||
+-								entry.customAccelerator == char,
+-						);
+-						for (const entry of entries) {
+-							if (entry.selectedCount == 0) {
+-								entry.selectedCount = count;
+-							} else if (count == -1) {
+-								entry.selectedCount = 0;
+-							}
+-						}
+ 					}
++					continue;
++				} else if (!matches.length) {
++					matches = this.menuEntries.filter((entry) => entry.identifier && entry.groupacc === char);
+ 				}
+-				this.displayed = false;
+-				return this.menuEntries
+-					.filter((entry) => entry.selectedCount != 0)
+-					.map((entry) => ({
+-						item: entry.identifier,
+-						count: entry.selectedCount,
+-					}));
++
++				if (how === "PICK_ONE" && matches.length) {
++					return [{ item: matches[0].identifier, count }];
++				}
++				for (const entry of matches) {
++					entry.selectedCount = entry.selectedCount && count === -1 ? 0 : count;
++				}
+ 			}
++			return this.menuEntries.filter((entry) => entry.identifier && entry.selectedCount)
++				.map((entry) => ({ item: entry.identifier, count: entry.selectedCount }));
++		} finally {
++			this.displayed = false;
+ 		}
+ 	}
+ 	clear() {
+@@ -374,7 +434,6 @@
  export class NetHack implements NetHackInterface {
  	start(playerName: string) {
  		startNethack(this, {
@@ -2127,7 +2338,15 @@
  			commandLineArguments: ["-u", playerName],
  		});
  	}
-@@ -443,38 +480,33 @@
+@@ -391,6 +450,7 @@
+ 	center = { x: 0, y: 0 };
+ 	messageWindow?: NHMessageWindow;
+ 	mapWindow?: NHMapWindow;
++	numberPadEnabled = false;
+ 	windows: { [windowId: number]: NHWindow } = {};
+ 	status = new Status();
+ 	prompt: Prompt | null = null;
+@@ -443,38 +503,27 @@
  				resolve_(input);
  				this.resolveInput = () => {};
  			};
@@ -2163,16 +2382,10 @@
 +					(prompt?.type === "yn" && !prompt.choices && /\bdirection\b/i.test(prompt.question));
 +				if (!direction && !event.defaultPrevented && !event.isComposing &&
 +					!event.metaKey && !event.altKey && !event.ctrlKey) {
-+					const down = event.key === "ArrowDown" || event.key === "PageDown";
-+					const up = event.key === "ArrowUp" || event.key === "PageUp";
-+					if (down || up) {
-+						const window = [...terminal.querySelectorAll(".temporary-windows > *")].at(-1);
-+						if (window) {
-+							event.preventDefault();
-+							const distance = event.key.startsWith("Page") ? window.clientHeight : 40;
-+							window.scrollBy(0, down ? distance : -distance);
-+							return;
-+						}
++					const overlay = [...terminal.querySelectorAll(".temporary-windows > *")].at(-1);
++					if (overlay && pageWindow(overlay, event.key)) {
++						event.preventDefault();
++						return;
  					}
  				}
 -				if (e.key == "Escape") {
@@ -2184,21 +2397,76 @@
 -				if (e.key == "Backspace") {
 -					resolve(BACKSPACE);
 -				}
-+				const key = terminalKey(event, direction);
++				const key = terminalKey(event, direction, this.numberPadEnabled);
 +				if (key === undefined) return;
 +				event.preventDefault();
 +				this.resolveInput(key);
  			};
  			window.addEventListener("keydown", callback);
  		});
-@@ -709,6 +741,7 @@
+@@ -533,8 +582,7 @@
+ 	getNhEvent() {}
+ 	async nhgetch() {
+ 		if (this.eofPending) return -1;
+-		console.error("Not implemented (nhgetch)");
+-		return "";
++		return this.getChar();
+ 	}
+ 	async nhPosKey() {
+ 		this.prompt = { type: "poskey" };
+@@ -619,15 +667,18 @@
+ 		for (const line of fileContents.split("\n")) {
+ 			win.putStr(line, "ATR_NONE");
+ 		}
+-		console.log("DISPLAY");
+ 		await win.display(() => this.getChar(), true);
+-		console.log("DONE");
+ 		this.destroyNhwindow(windowId);
+ 	}
+ 	async updateInventory() {
+ 		console.error("Not implemented (updateInventory)");
+ 	}
+-	doprevMessage() {
++	async doprevMessage() {
++		const log = this.messageWindow;
++		if (log) {
++			const recent = [...log.oldText, ...log.text].reverse().map(({ str }) => str);
++			await this.displayFile(["Recent messages", "", ...recent].join("\n"));
++		}
+ 		return 0;
+ 	}
+ 	updatePositionbar() {
+@@ -670,7 +721,8 @@
+ 		if (windowId == nethackGlobal.globals.WIN_MESSAGE) {
+ 			this.messageWindow = win as NHMessageWindow;
+ 		}
+-		await win.display(() => this.getChar(), blocking);
++		// Text windows such as the key list can be destroyed immediately on return.
++		await win.display(() => this.getChar(), blocking || win.type === "NHW_TEXT");
+ 	}
+ 	destroyNhwindow(windowId: number) {
+ 		delete this.windows[windowId];
+@@ -709,7 +761,8 @@
  	async selectMenu(windowId: number, how: How) {
  		const win = this.windows[windowId] as NHMenuWindow;
  		win.displayed = true;
+-		return await win.selectMenu(how, this.getChar.bind(this));
 +		win.selectionMode = how;
- 		return await win.selectMenu(how, this.getChar.bind(this));
++		return await win.selectMenu(how, () => this.getChar(), () => this.getlin("Search menu"));
  	}
  	async messageMenu() {
+ 		console.error("Not implemented (messageMenu)");
+@@ -758,8 +811,8 @@
+ 			this.mapWindow.center = { x, y };
+ 		}
+ 	}
+-	numberPad() {
+-		console.error("Not implemented (numberPad)");
++	numberPad(state: number) {
++		this.numberPadEnabled = state !== 0;
+ 	}
+ 	suspendNhwindows() {
+ 		console.error("Not implemented (suspendNhwindows)");
 --- a/src/settings.ts
 +++ b/src/settings.ts
 @@ -36,7 +36,7 @@
@@ -2210,3 +2478,14 @@
  	gridButtons: [
  		"look", "cast", "fire",
  		"run", "drop-type", "inven",
+--- a/src/nethackrc.txt
++++ b/src/nethackrc.txt
+@@ -7,7 +7,7 @@
+ OPTIONS=pile_limit:2
+ OPTIONS=IBMGraphics, dark_room
+ OPTIONS=disclose:+i +a nv yg -c +o
+-OPTIONS=force_invmenu
++OPTIONS=!perm_invent
+ OPTIONS=hitpointbar
+ 
+ MENUCOLOR="blessed"=lightcyan

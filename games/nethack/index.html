@@ -11,8 +11,8 @@
 		<link rel="stylesheet" href="./nethack.css">
 		<link rel="license" href="./licenses/nethack.txt">
 		<link rel="modulepreload" href="./play/assets/chunk-react-dom-Bai5tA7H.js">
-		<link rel="modulepreload" href="./play/assets/chunk-emscripten-DRCl1Ylk.js">
-		<script type="module" src="./play/assets/index-DsvoyYqk.js"></script>
+		<link rel="modulepreload" href="./play/assets/chunk-emscripten-BMXKnT8Y.js">
+		<script type="module" src="./play/assets/index-QimL0NBm.js"></script>
 		<script type="module" src="./companions.js"></script>
 		<script type="module" src="./run-tools.js"></script>
 		<script type="module" src="./wiki.js"></script>
@@ -51,45 +51,191 @@
 					</div>
 					<section id="cheat-sheet" class="companion-panel cheat-sheet" role="tabpanel" aria-labelledby="cheat-sheet-tab" tabindex="0">
 						<h2>Cheat sheet</h2>
-						<p>Press <kbd>y</kbd> twice to start with a random character. Press <kbd>Space</kbd> to dismiss the intro screens.</p>
-						<div>
-							<h3>Movement</h3>
-							<table class="directions" aria-label="Movement keys">
-								<tbody>
-									<tr>
-										<td aria-label="y, northwest"><kbd>y</kbd> ↖</td>
-										<td aria-label="k, north"><kbd>k</kbd> ↑</td>
-										<td aria-label="u, northeast"><kbd>u</kbd> ↗</td>
-										</tr>
-									<tr>
-										<td aria-label="h, west"><kbd>h</kbd> ←</td>
-										<td aria-label="period, wait"><kbd>.</kbd> wait</td>
-										<td aria-label="l, east"><kbd>l</kbd> →</td>
-									</tr>
-									<tr>
-										<td aria-label="b, southwest"><kbd>b</kbd> ↙</td>
-										<td aria-label="j, south"><kbd>j</kbd> ↓</td>
-										<td aria-label="n, southeast"><kbd>n</kbd> ↘</td>
-									</tr>
-								</tbody>
-							</table>
-							<p>Arrow keys also move north, south, east and west.</p>
-						</div>
-						<div>
-							<h3>Common commands</h3>
-							<dl class="commands">
-								<div><dt><kbd>i</kbd></dt><dd>Inventory</dd></div>
-								<div><dt><kbd>s</kbd></dt><dd>Search</dd></div>
-								<div><dt><kbd>,</kbd></dt><dd>Pick up</dd></div>
-								<div><dt><kbd>o</kbd></dt><dd>Open a door</dd></div>
-								<div><dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Up or down stairs</dd></div>
-								<div><dt><kbd>Space</kbd></dt><dd>Continue through messages</dd></div>
-								<div><dt><kbd>Esc</kbd></dt><dd>Cancel or close a menu</dd></div>
-								<div><dt><kbd>?</kbd></dt><dd>In-game help</dd></div>
-								<div><dt><kbd>#</kbd></dt><dd>Type an extended command</dd></div>
-								<div><dt><kbd>S</kbd></dt><dd>Save and exit (Shift + s)</dd></div>
-							</dl>
-						</div>
+						<p>Click the terminal. Press <kbd>y</kbd> twice for a random character, then <kbd>Space</kbd> to continue.</p>
+						<p>Use <kbd>Shift</kbd> for capitals. For Meta shortcuts, hold <kbd>Alt</kbd> or <kbd>Option</kbd> on Mac. To check a key, press <kbd>&amp;</kbd> then the key.</p>
+						<nav class="key-index" aria-label="Cheat sheet sections">
+							<a href="#keys-move">Movement</a>
+							<a href="#keys-items">Items</a>
+							<a href="#keys-gear">Equipment</a>
+							<a href="#keys-actions">Actions</a>
+							<a href="#keys-map">Map</a>
+							<a href="#keys-game">Game</a>
+							<a href="#keys-menus">Menus</a>
+							<a href="#keys-cursor">Targeting</a>
+						</nav>
+						<h3 id="keys-move" tabindex="-1">Movement and travel</h3>
+						<table class="directions" aria-label="Movement and numeric keypad keys">
+							<tbody>
+								<tr>
+									<td aria-label="y or keypad 7, northwest"><kbd>y</kbd> ↖ <small>7</small></td>
+									<td aria-label="k or keypad 8, north"><kbd>k</kbd> ↑ <small>8</small></td>
+									<td aria-label="u or keypad 9, northeast"><kbd>u</kbd> ↗ <small>9</small></td>
+								</tr>
+								<tr>
+									<td aria-label="h or keypad 4, west"><kbd>h</kbd> ← <small>4</small></td>
+									<td aria-label=". or keypad 5, wait"><kbd>.</kbd> wait <small>5</small></td>
+									<td aria-label="l or keypad 6, east"><kbd>l</kbd> → <small>6</small></td>
+								</tr>
+								<tr>
+									<td aria-label="b or keypad 1, southwest"><kbd>b</kbd> ↙ <small>1</small></td>
+									<td aria-label="j or keypad 2, south"><kbd>j</kbd> ↓ <small>2</small></td>
+									<td aria-label="n or keypad 3, southeast"><kbd>n</kbd> ↘ <small>3</small></td>
+								</tr>
+							</tbody>
+						</table>
+						<p>Use letters, arrows or the numeric keypad. <em>dir</em> means a direction. Numbers above the letters set a count.</p>
+						<dl class="commands">
+							<div><dt><kbd>Shift+dir</kbd></dt><dd>Run until blocked.</dd></div>
+							<div><dt><kbd>g</kbd> <em>dir</em></dt><dd>Rush, stopping at interesting spots and forks.</dd></div>
+							<div><dt><kbd>G</kbd> <em>dir</em></dt><dd>Run past forks. Stop at other points of interest.</dd></div>
+							<div><dt><kbd>Ctrl+dir</kbd></dt><dd>Same as <kbd>G</kbd> followed by a direction.</dd></div>
+							<div><dt><kbd>Alt+5</kbd></dt><dd>Same as <kbd>g</kbd>. Follow with a direction.</dd></div>
+							<div><dt><kbd>m</kbd> <em>dir</em></dt><dd>Step without attacking or picking up items.</dd></div>
+							<div><dt><kbd>m</kbd> <kbd>G</kbd> <em>dir</em></dt><dd>Run without picking up items. This replaces the old <kbd>M</kbd> prefix.</dd></div>
+							<div><dt><kbd>F</kbd> / <kbd>-</kbd></dt><dd>Force an attack in the next direction.</dd></div>
+							<div><dt><kbd>&lt;</kbd> / <kbd>&gt;</kbd></dt><dd>Go up or down stairs or a ladder.</dd></div>
+							<div><dt><kbd>_</kbd></dt><dd>Travel to a square. Press <kbd>.</kbd> to confirm.</dd></div>
+							<div><dt><kbd>Ctrl+_</kbd></dt><dd>Resume travel to the last destination.</dd></div>
+							<div><dt><kbd>Ctrl+t</kbd></dt><dd>Teleport if you can.</dd></div>
+							<div><dt><kbd>Alt+j</kbd></dt><dd>Jump to a square.</dd></div>
+							<div><dt><kbd>Alt+R</kbd></dt><dd>Mount or dismount.</dd></div>
+							<div><dt><kbd>.</kbd></dt><dd>Wait one turn. <kbd>m</kbd> <kbd>.</kbd> overrides safe waiting.</dd></div>
+							<div><dt><kbd>0–9</kbd></dt><dd>Type a count before a command. <kbd>5</kbd> <kbd>s</kbd> searches five times.</dd></div>
+							<div><dt><kbd>Ctrl+a</kbd></dt><dd>Repeat the previous command.</dd></div>
+						</dl>
+						<h3 id="keys-items" tabindex="-1">Inventory and items</h3>
+						<dl class="commands">
+							<div><dt><kbd>i</kbd></dt><dd>Show your inventory.</dd></div>
+							<div><dt><kbd>I</kbd></dt><dd>Show inventory by category.</dd></div>
+							<div><dt><kbd>,</kbd></dt><dd>Pick up items. Use <kbd>m</kbd> <kbd>,</kbd> to choose from a menu.</dd></div>
+							<div><dt><kbd>@</kbd></dt><dd>Switch automatic pickup on or off.</dd></div>
+							<div><dt><kbd>d</kbd></dt><dd>Drop an item. Enter a quantity before its letter to split a stack.</dd></div>
+							<div><dt><kbd>D</kbd></dt><dd>Drop items by category.</dd></div>
+							<div><dt><kbd>a</kbd></dt><dd>Use a tool or apply an item.</dd></div>
+							<div><dt><kbd>e</kbd></dt><dd>Eat.</dd></div>
+							<div><dt><kbd>q</kbd></dt><dd>Drink a potion or from a water source.</dd></div>
+							<div><dt><kbd>r</kbd></dt><dd>Read a scroll or spellbook.</dd></div>
+							<div><dt><kbd>C</kbd></dt><dd>Name a creature, item or item type.</dd></div>
+							<div><dt><kbd>Alt+n</kbd> / <kbd>Alt+N</kbd></dt><dd>Other keys for <kbd>C</kbd>.</dd></div>
+							<div><dt><kbd>Alt+a</kbd></dt><dd>Reassign inventory letters.</dd></div>
+							<div><dt><kbd>Alt+d</kbd></dt><dd>Dip an item.</dd></div>
+							<div><dt><kbd>Alt+i</kbd></dt><dd>Invoke an item’s special power.</dd></div>
+							<div><dt><kbd>Alt+l</kbd></dt><dd>Loot a container.</dd></div>
+							<div><dt><kbd>Alt+T</kbd></dt><dd>Tip out a container.</dd></div>
+							<div><dt><kbd>Alt+r</kbd></dt><dd>Rub a lamp or stone.</dd></div>
+							<div><dt><kbd>$</kbd></dt><dd>Check gold and shop balances.</dd></div>
+							<div><dt><kbd>p</kbd></dt><dd>Pay a shopkeeper.</dd></div>
+						</dl>
+						<h3 id="keys-gear" tabindex="-1">Equipment and combat</h3>
+						<dl class="commands">
+							<div><dt><kbd>w</kbd></dt><dd>Wield an item. Use <kbd>w</kbd> <kbd>-</kbd> for empty hands.</dd></div>
+							<div><dt><kbd>x</kbd></dt><dd>Swap primary and secondary items.</dd></div>
+							<div><dt><kbd>X</kbd> / <kbd>Alt+2</kbd></dt><dd>Toggle two-weapon combat.</dd></div>
+							<div><dt><kbd>W</kbd></dt><dd>Wear armor.</dd></div>
+							<div><dt><kbd>T</kbd></dt><dd>Take off one piece of armor.</dd></div>
+							<div><dt><kbd>P</kbd></dt><dd>Put on an accessory.</dd></div>
+							<div><dt><kbd>R</kbd></dt><dd>Remove an accessory.</dd></div>
+							<div><dt><kbd>A</kbd></dt><dd>Choose several items to take off.</dd></div>
+							<div><dt><kbd>Q</kbd></dt><dd>Select ammunition for your quiver.</dd></div>
+							<div><dt><kbd>f</kbd></dt><dd>Fire from your quiver.</dd></div>
+							<div><dt><kbd>t</kbd></dt><dd>Throw an item.</dd></div>
+							<div><dt><kbd>z</kbd></dt><dd>Zap a wand.</dd></div>
+							<div><dt><kbd>Z</kbd></dt><dd>Cast a spell.</dd></div>
+							<div><dt><kbd>+</kbd></dt><dd>Review or reorder spells.</dd></div>
+							<div><dt><kbd>Alt+e</kbd></dt><dd>Review or improve skills.</dd></div>
+							<div><dt><kbd>*</kbd></dt><dd>Show all equipped items.</dd></div>
+							<div><dt><kbd>)</kbd></dt><dd>Show wielded and readied items.</dd></div>
+							<div><dt><kbd>[</kbd></dt><dd>Show worn armor.</dd></div>
+							<div><dt><kbd>=</kbd></dt><dd>Show worn rings.</dd></div>
+							<div><dt><kbd>"</kbd></dt><dd>Show your amulet.</dd></div>
+							<div><dt><kbd>(</kbd></dt><dd>Show tools in use.</dd></div>
+						</dl>
+						<h3 id="keys-actions" tabindex="-1">Doors, traps and other actions</h3>
+						<dl class="commands">
+							<div><dt><kbd>o</kbd> / <kbd>c</kbd></dt><dd>Open or close a door.</dd></div>
+							<div><dt><kbd>Ctrl+d</kbd></dt><dd>Kick in a direction.</dd></div>
+							<div><dt><kbd>s</kbd></dt><dd>Search adjacent squares.</dd></div>
+							<div><dt><kbd>^</kbd></dt><dd>Identify a known adjacent trap.</dd></div>
+							<div><dt><kbd>Alt+u</kbd></dt><dd>Try to disarm a trap.</dd></div>
+							<div><dt><kbd>Alt+f</kbd></dt><dd>Try to force a lock.</dd></div>
+							<div><dt><kbd>E</kbd></dt><dd>Engrave on the floor.</dd></div>
+							<div><dt><kbd>Alt+c</kbd></dt><dd>Chat with a nearby creature.</dd></div>
+							<div><dt><kbd>Alt+m</kbd></dt><dd>Use your current monster form’s ability.</dd></div>
+							<div><dt><kbd>Alt+o</kbd></dt><dd>Offer a sacrifice.</dd></div>
+							<div><dt><kbd>Alt+p</kbd></dt><dd>Pray.</dd></div>
+							<div><dt><kbd>Alt+t</kbd></dt><dd>Turn undead if your role allows it.</dd></div>
+							<div><dt><kbd>Alt+s</kbd></dt><dd>Sit down.</dd></div>
+							<div><dt><kbd>Alt+w</kbd></dt><dd>Wipe your face.</dd></div>
+						</dl>
+						<h3 id="keys-map" tabindex="-1">Map and discoveries</h3>
+						<dl class="commands">
+							<div><dt><kbd>:</kbd></dt><dd>Look underfoot.</dd></div>
+							<div><dt><kbd>;</kbd></dt><dd>Inspect a distant square.</dd></div>
+							<div><dt><kbd>/</kbd></dt><dd>Identify a symbol or look up an entry.</dd></div>
+							<div><dt><kbd>Delete</kbd></dt><dd>Show terrain under monsters and objects. On a Mac, use forward delete.</dd></div>
+							<div><dt><kbd>Ctrl+o</kbd> / <kbd>Alt+O</kbd></dt><dd>Review visited levels and annotations.</dd></div>
+							<div><dt><kbd>Alt+A</kbd></dt><dd>Add a note to this level.</dd></div>
+							<div><dt><kbd>\</kbd></dt><dd>List discoveries.</dd></div>
+							<div><dt><kbd>`</kbd></dt><dd>List discoveries in one category.</dd></div>
+							<div><dt><kbd>Alt+g</kbd></dt><dd>List extinct and genocided species.</dd></div>
+							<div><dt><kbd>Alt+V</kbd></dt><dd>Review vanquished monsters.</dd></div>
+						</dl>
+						<h3 id="keys-game" tabindex="-1">Character, help and saving</h3>
+						<dl class="commands">
+							<div><dt><kbd>Ctrl+x</kbd></dt><dd>Show your attributes.</dd></div>
+							<div><dt><kbd>Alt+C</kbd></dt><dd>Review voluntary challenges.</dd></div>
+							<div><dt><kbd>v</kbd></dt><dd>Read your journal of major events.</dd></div>
+							<div><dt><kbd>Ctrl+p</kbd></dt><dd>Read recent messages, newest first.</dd></div>
+							<div><dt><kbd>Ctrl+r</kbd></dt><dd>Redraw the game.</dd></div>
+							<div><dt><kbd>?</kbd></dt><dd>Open help. Then press <kbd>j</kbd> for the active key list.</dd></div>
+							<div><dt><kbd>&amp;</kbd></dt><dd>Check what the next key does.</dd></div>
+							<div><dt><kbd>#</kbd> / <kbd>Alt+?</kbd></dt><dd>Enter a named command or view the full list.</dd></div>
+							<div><dt><kbd>O</kbd></dt><dd>View options. Use <kbd>m</kbd> <kbd>O</kbd> for full settings.</dd></div>
+							<div><dt><kbd>m</kbd></dt><dd>Request a menu or modify the next command.</dd></div>
+							<div><dt><kbd>V</kbd></dt><dd>Show the version and build date.</dd></div>
+							<div><dt><kbd>Alt+v</kbd></dt><dd>Show build details.</dd></div>
+							<div><dt><kbd>Alt+X</kbd></dt><dd>Enter unscored explore mode. This is permanent for this game.</dd></div>
+							<div><dt><kbd>S</kbd></dt><dd>Save and exit.</dd></div>
+						</dl>
+						<h3 id="keys-menus" tabindex="-1">Prompts and menus</h3>
+						<dl class="commands">
+							<div><dt><kbd>Esc</kbd> / <kbd>Ctrl+[</kbd></dt><dd>Cancel a prompt, selection or prefix.</dd></div>
+							<div><dt><kbd>Enter</kbd></dt><dd>Accept a choice or finish entering text.</dd></div>
+							<div><dt><kbd>Space</kbd></dt><dd>Continue after a message or advance through a list.</dd></div>
+							<div><dt><kbd>?</kbd> / <kbd>*</kbd></dt><dd>At an item prompt, show suggested items or all items.</dd></div>
+							<div><dt><em>letter</em></dt><dd>Select an item by letter. Press <kbd>Enter</kbd> to finish a list.</dd></div>
+							<div><dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Scroll a long menu a little at a time.</dd></div>
+							<div><dt><kbd>PgUp</kbd> / <kbd>PgDn</kbd></dt><dd>Move one page at a time.</dd></div>
+							<div><dt><kbd>&lt;</kbd> / <kbd>&gt;</kbd></dt><dd>Previous or next menu page.</dd></div>
+							<div><dt><kbd>^</kbd> / <kbd>|</kbd></dt><dd>First or last menu page.</dd></div>
+							<div><dt><kbd>.</kbd> / <kbd>-</kbd> / <kbd>@</kbd></dt><dd>Select all, clear all or invert selections in a menu that allows several choices.</dd></div>
+							<div><dt><kbd>,</kbd> / <kbd>\</kbd> / <kbd>~</kbd></dt><dd>Select, clear or invert the visible items.</dd></div>
+							<div><dt><kbd>:</kbd></dt><dd>Find matching items and toggle their selection.</dd></div>
+						</dl>
+						<h3 id="keys-cursor" tabindex="-1">Directions and map cursor</h3>
+						<dl class="commands">
+							<div><dt><kbd>.</kbd> / <kbd>s</kbd></dt><dd>At a direction prompt, target yourself.</dd></div>
+							<div><dt><kbd>&lt;</kbd> / <kbd>&gt;</kbd></dt><dd>Aim up or down when allowed.</dd></div>
+							<div><dt><kbd>?</kbd></dt><dd>Show help for this prompt.</dd></div>
+							<div><dt><kbd>@</kbd></dt><dd>Return the map cursor to your character.</dd></div>
+							<div><dt><kbd>.</kbd></dt><dd>Choose the highlighted square.</dd></div>
+							<div><dt><kbd>,</kbd> / <kbd>;</kbd> / <kbd>:</kbd></dt><dd>While looking, inspect quickly, inspect once and stop, or show details.</dd></div>
+							<div><dt><kbd>m</kbd> / <kbd>M</kbd></dt><dd>Next or previous monster.</dd></div>
+							<div><dt><kbd>o</kbd> / <kbd>O</kbd></dt><dd>Next or previous object.</dd></div>
+							<div><dt><kbd>d</kbd> / <kbd>D</kbd></dt><dd>Next or previous doorway.</dd></div>
+							<div><dt><kbd>x</kbd> / <kbd>X</kbd></dt><dd>Next or previous unexplored area.</dd></div>
+							<div><dt><kbd>a</kbd> / <kbd>A</kbd></dt><dd>Next or previous point of interest.</dd></div>
+							<div><dt><kbd>z</kbd> / <kbd>Z</kbd></dt><dd>Next or previous valid target.</dd></div>
+							<div><dt><kbd>$</kbd></dt><dd>Highlight valid targets when available.</dd></div>
+							<div><dt><kbd>#</kbd></dt><dd>Toggle automatic descriptions.</dd></div>
+							<div><dt><kbd>!</kbd></dt><dd>Toggle the target list.</dd></div>
+							<div><dt><kbd>"</kbd></dt><dd>Change which targets are included.</dd></div>
+							<div><dt><kbd>*</kbd></dt><dd>Change how far the cursor moves with Shift.</dd></div>
+						</dl>
+						<h3>Browser differences</h3>
+						<p>These keys assume NetHack 5.0 with <kbd>number_pad</kbd> off. The site also accepts arrows and keypad directions. Your browser or operating system may reserve some shortcuts.</p>
+						<p>Shell access (<kbd>!</kbd>), suspension (<kbd>Ctrl+z</kbd>), terminal interrupts (<kbd>Ctrl+c</kbd>) and a permanent inventory window (<kbd>|</kbd>) are unavailable here.</p>
+						<p><a href="https://www.nethack.org/v500/Guidebook.html#toc_4" target="_blank" rel="noopener">NetHack 5.0 command guide <span aria-hidden="true">↗</span></a></p>
 					</section>
 					<section id="intrinsics" class="companion-panel" role="tabpanel" aria-labelledby="intrinsics-tab" tabindex="0">
 						<header class="tool-header">
