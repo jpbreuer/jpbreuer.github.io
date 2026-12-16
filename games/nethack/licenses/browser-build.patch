@@ -179,7 +179,35 @@
  	createNhwindow: (type: WinType) => number;
  	clearNhwindow: (windowId: number) => void;
  	displayNhwindow: (windowId: number, blocking: boolean) => void;
-@@ -506,7 +507,7 @@
+@@ -415,11 +416,15 @@
+ 	text: [string, string, string];
+ };
+ 
+-/**
+- * Convert the arguments from high-level to low-level
+- */
++// This build prefixes the character name with the browser's numeric user ID.
++const hasCharacterSave = () =>
++	FS.readdir("/save").includes("0" + nethackGlobal.globals.svp.plname);
+ 
+-const convertMethods = (i: NetHackInterface, syncFs: () => Promise<void>) => ({
++const convertMethods = (
++	i: NetHackInterface,
++	syncFs: () => Promise<void>,
++	releasedGameLock: () => boolean,
++) => ({
+ 	// A. Low-level routines
+ 	rawPrint: (str: string) => i.rawPrint(str),
+ 	rawPrintBold: (str: string) => i.rawPrintBold(str),
+@@ -438,7 +443,6 @@
+ 		yPtr: number,
+ 		modPtr: number,
+ 	): Promise<number> => {
+-		await syncFs();
+ 		const result = await i.nhPosKey();
+ 		if (typeof result == "string") {
+ 			return result.charCodeAt(0);
+@@ -506,7 +510,7 @@
  		await i.displayFile(fileContents, !!complain);
  	},
  	updateInventory: async (arg: number) => await i.updateInventory(arg),
@@ -188,18 +216,34 @@
  	updatePositionbar: (features: string) => i.updatePositionbar(features),
  
  	// C. Window Utility Routines
-@@ -522,7 +523,9 @@
+@@ -521,14 +525,23 @@
+ 		}
  	},
  	exitNhwindows: async (str: string) => {
++		// Loading deletes NetHack's working copy. Keep the original in IndexedDB
++		// until a save or game over, instead of syncing that deletion on every turn.
  		await syncFs();
 -		i.exitNhwindows(str);
-+		// This build prefixes the character name with the browser's numeric user ID.
-+		const saveFile = "0" + nethackGlobal.globals.svp.plname;
-+		i.exitNhwindows(str, FS.readdir("/save").includes(saveFile));
++		i.exitNhwindows(str, hasCharacterSave());
  	},
  	createNhwindow: (type: number): number =>
  		i.createNhwindow(decodeWinType(type)),
-@@ -563,7 +566,7 @@
+ 	clearNhwindow: (windowId: number) => i.clearNhwindow(windowId),
+-	displayNhwindow: (windowId: number, blocking: number) =>
+-		i.displayNhwindow(windowId, !!blocking),
++	displayNhwindow: async (windowId: number, blocking: number) => {
++		// NetHack releases the lock and displays messages before the final
++		// score screens. A refresh there must not revive a finished character.
++		if (!blocking && windowId === nethackGlobal.globals.WIN_MESSAGE
++			&& releasedGameLock() && !hasCharacterSave()) {
++			await syncFs();
++		}
++		return i.displayNhwindow(windowId, !!blocking);
++	},
+ 	destroyNhwindow: (windowId: number) => i.destroyNhwindow(windowId),
+ 	startMenu: (windowId: number, behavior: number) => {
+ 		i.startMenu(windowId, behavior);
+@@ -563,7 +576,7 @@
  	): Promise<number> => {
  		const menuItems = await i.selectMenu(windowId, decodeHow(how));
  		if (!menuItems) {
@@ -208,7 +252,7 @@
  		}
  		// struct mi = anything (8) + long count (4) + unsigned itemflags (4).
  		// anything is 8 bytes because the union includes int64/uint64.
-@@ -689,12 +692,9 @@
+@@ -689,12 +702,9 @@
  
  const parseExtcmdlist = (extcmdlist: number) => {
  	const extCmdList: ExtCmd[] = [];
@@ -223,7 +267,7 @@
  		const description = readString(extcmdlist + 8) || "unknown description";
  		const flagsI = getValue(extcmdlist + 16, "i32");
  		const flags = {
-@@ -712,32 +712,22 @@
+@@ -712,32 +722,22 @@
  	return extCmdList.filter((extCmd) => extCmd.name.startsWith(prefix));
  };
  
@@ -232,7 +276,12 @@
 -	const extCmdList = parseExtcmdlist(extcmdlist);
 -	const cmds = extCmdList.filter(
 -		(extCmd) => extCmd.name.startsWith(prefix) && extCmd.flags.autocomplete,
--	);
++const matchExtCmd = (commands: ExtCmd[], prefix: string) => {
++	const exact = commands.find((command) => command.name === prefix);
++	if (exact) return exact;
++	const matches = commands.filter(
++		(command) => command.name.startsWith(prefix) && command.flags.autocomplete,
+ 	);
 -	if (cmds.length == 1) {
 -		return cmds[0];
 -	}
@@ -243,12 +292,6 @@
 -	}
 -
 -	return null;
-+const matchExtCmd = (commands: ExtCmd[], prefix: string) => {
-+	const exact = commands.find((command) => command.name === prefix);
-+	if (exact) return exact;
-+	const matches = commands.filter(
-+		(command) => command.name.startsWith(prefix) && command.flags.autocomplete,
-+	);
 +	return matches.length === 1 ? matches[0] : null;
  };
  
@@ -269,7 +312,7 @@
  };
  
  /**
-@@ -797,7 +787,10 @@
+@@ -797,7 +797,10 @@
  	const shuttleOutOfSave = (nethackrcFallback: string) => {
  		copyFileIfExists("/save/.nethackrc", "/.nethackrc");
  		try {
@@ -281,9 +324,28 @@
  		} catch {
  			Module.FS.writeFile("/.nethackrc", nethackrcFallback);
  		}
-@@ -892,9 +885,6 @@
+@@ -849,7 +852,7 @@
+ 		removeRunDependency: typeof removeRunDependency;
+ 		onRuntimeInitialized?: () => void;
+ 	};
+-	const syncToLocalStorage = () =>
++	const syncToIndexedDB = () =>
+ 		new Promise<void>((resolve, reject) => {
+ 			shuttleIntoSave();
+ 			FS.syncfs(false, (err) => {
+@@ -891,10 +894,16 @@
+ 		});
  	}
  
++	// Track the level-zero lock for this run only. It is also absent at startup.
++	let hadGameLock = false;
++	const releasedGameLock = () => {
++		const locked = Module.FS.readdir("/").some(name => name.endsWith("lock.0"));
++		const released = hadGameLock && !locked;
++		hadGameLock = locked;
++		return released;
++	};
++	const methods = convertMethods(interface_, syncToIndexedDB, releasedGameLock);
  	runNethackWasm(async (name: string, ...args: unknown[]) => {
 -		if (typeof getValue !== "undefined") {
 -			parseExtcmdlist(nethackGlobal.pointers.extcmdlist);
@@ -291,6 +353,15 @@
  		const newName = name
  			.slice(5) // remove "shim_"
  			.split("_") // convert to camelCase
+@@ -906,7 +915,7 @@
+ 			);
+ 		}
+ 		//@ts-expect-error Typescript magic
+-		const method = convertMethods(interface_, syncToLocalStorage)[newName];
++		const method = methods[newName];
+ 		if (method) {
+ 			return method(...args);
+ 		} else {
 --- a/src/App.css
 +++ b/src/App.css
 @@ -1,966 +1,212 @@

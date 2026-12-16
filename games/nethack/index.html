@@ -12,7 +12,7 @@
 		<link rel="license" href="./licenses/nethack.txt">
 		<link rel="modulepreload" href="./play/assets/chunk-react-dom-Bai5tA7H.js">
 		<link rel="modulepreload" href="./play/assets/chunk-emscripten-BMXKnT8Y.js">
-		<script type="module" src="./play/assets/index-BF9GIw2M.js"></script>
+		<script type="module" src="./play/assets/index-DHvw-LZz.js"></script>
 		<script type="module" src="./companions.js"></script>
 		<script type="module" src="./run-tools.js"></script>
 		<script type="module" src="./wiki.js"></script>
@@ -51,8 +51,8 @@
 					</div>
 					<section id="cheat-sheet" class="companion-panel cheat-sheet" role="tabpanel" aria-labelledby="cheat-sheet-tab" tabindex="0">
 						<h2>Cheat sheet</h2>
-						<p><strong>Continue a game.</strong> Reopen this page in the same browser profile on this device. “Welcome back” means your character has loaded. Save again before you leave or refresh.</p>
-						<p><strong>Save and exit.</strong> Press <kbd>Shift</kbd> + <kbd>S</kbd>, then <kbd>y</kbd>. Wait for <strong>Resume saved game</strong> before closing the tab.</p>
+						<p><strong>Continue a game.</strong> Reopen this page in the same browser profile on this device. Each refresh restores your last saved turn and discards later moves.</p>
+						<p><strong>Save and exit.</strong> Press <kbd>Shift</kbd> + <kbd>S</kbd>, then <kbd>y</kbd>. Wait for <strong>Resume saved game</strong> before closing the tab. Each save replaces the previous one. Dying or confirming <kbd>#quit</kbd> clears it.</p>
 						<p><strong>New game.</strong> At the character prompt, press <kbd>y</kbd> twice for a random character, then <kbd>Space</kbd> to continue.</p>
 						<p>Use <kbd>Shift</kbd> for capitals. For Meta shortcuts, hold <kbd>Alt</kbd> or <kbd>Option</kbd> on Mac. To check a key, press <kbd>&amp;</kbd> then the key.</p>
 						<nav class="key-index" aria-label="Cheat sheet sections">
@@ -197,7 +197,7 @@
 							<div><dt><kbd>V</kbd></dt><dd>Show the version and build date.</dd></div>
 							<div><dt><kbd>Alt+v</kbd></dt><dd>Show build details.</dd></div>
 							<div><dt><kbd>Alt+X</kbd></dt><dd>Enter unscored explore mode. This is permanent for this game.</dd></div>
-							<div><dt><kbd>S</kbd></dt><dd>Save and exit. Confirm with <kbd>y</kbd>. Click <strong>Resume saved game</strong> or reopen this page in the same browser profile.</dd></div>
+							<div><dt><kbd>S</kbd></dt><dd>Save and exit. Confirm with <kbd>y</kbd>. Click <strong>Resume saved game</strong> or reopen this page. Use one game tab at a time so saves don’t overwrite each other.</dd></div>
 						</dl>
 						<h3 id="keys-menus" tabindex="-1">Prompts and menus</h3>
 						<dl class="commands">
